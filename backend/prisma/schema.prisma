@@ -113,6 +113,7 @@ model Order {
   conversation  Conversation?
 
   toolsSearch String @default("") // инструменты в нижнем регистре, для поиска
+  toolsKeys String[] @default([]) // нормализованные ключи инструментов: Node.js = NodeJS = node js
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -198,6 +199,7 @@ model OrderView {
 enum NotificationType {
   ORDER_RESPONSE // на ваш заказ откликнулся исполнитель
   EXECUTOR_SELECTED // вас выбрали исполнителем
+  RESPONSE_REJECTED // ваш отклик отклонён
 }
 
 // Уведомления (колокольчик в шапке)
