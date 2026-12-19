@@ -1,5 +1,6 @@
 import prisma from '../../../lib/prisma.js';
 import ApiError from '../../../utils/ApiError.js';
+import { toolKey, toolKeys } from '../../../utils/toolKey.js';
 
 const customerSelect = {
 	select: {
@@ -90,6 +91,7 @@ export const createOrder = async (customerId, input) => {
 			budget: input.stages ? sumBudgets(input.stages) : (input.budget ?? null),
 			tools: input.tools ?? [],
 			toolsSearch: toolsToSearchText(input.tools),
+			toolsKeys: toolKeys(input.tools),
 			deadline: input.deadline ? new Date(input.deadline) : null,
 			stages: input.stages
 				? {
@@ -109,8 +111,8 @@ export const createOrder = async (customerId, input) => {
 // Экранируем служебные символы LIKE, чтобы % и _ искались как обычные символы
 const escapeLike = (value) => value.replace(/[\\%_]/g, '\\$&');
 
-// Инструменты одной строкой в нижнем регистре: по ней ищем без учёта регистра и по части слова
-const toolsToSearchText = (tools = []) => tools.join(' ').toLowerCase();
+// Строка ключей для поиска: «react node vue»
+const toolsToSearchText = (tools = []) => toolKeys(tools).join(' ');
 
 const sumBudgets = (items) => items.reduce((sum, item) => sum + item.budget, 0);
 
@@ -125,15 +127,20 @@ export const listOrders = async (
 	}
 	// Исполнителю не показываем заказы, где его отклик отклонили: они только во вкладке «Отклонённые»
 	where.NOT = { responses: { some: { freelancerId: userId, status: 'REJECTED' } } };
-	if (tools?.length) {
-		where.tools = { hasSome: tools };
-	}
+		if (tools?.length) {
+			// По ключам: «NodeJs» находится по фильтру «Node.js». Старое точное совпадение оставлено
+			// на случай заказов без ключей
+			where.AND = [
+				{ OR: [{ toolsKeys: { hasSome: toolKeys(tools) } }, { tools: { hasSome: tools } }] },
+			];
+		}
 	if (search) {
 		const pattern = escapeLike(search);
+		const searchKey = toolKey(search);
 		where.OR = [
 			{ title: { contains: pattern, mode: 'insensitive' } },
 			{ description: { contains: pattern, mode: 'insensitive' } },
-			{ toolsSearch: { contains: pattern.toLowerCase() } },
+			...(searchKey ? [{ toolsSearch: { contains: escapeLike(searchKey) } }] : []),
 		];
 	}
 	if (minRating !== undefined) {
@@ -308,7 +315,10 @@ export const updateOrder = async (userId, orderId, input) => {
 
 	const data = pick(input, EDITABLE_FIELDS);
 	// Инструменты изменились, значит, обновляем и строку для поиска
-	if (data.tools) data.toolsSearch = toolsToSearchText(data.tools);
+		if (data.tools) {
+			data.toolsSearch = toolsToSearchText(data.tools);
+			data.toolsKeys = toolKeys(data.tools);
+		}
 	// null очищает дедлайн
 	if (input.deadline !== undefined) {
 		data.deadline = input.deadline ? new Date(input.deadline) : null;
