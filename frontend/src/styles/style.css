@@ -43,7 +43,7 @@ input {
 	outline: none;
 	max-width: 606px;
 	height: 56px;
-	border-bottom: #7b7b7b 1px solid;
+	/* border-bottom: #7b7b7b 1px solid; */
 }
 
 .btn {

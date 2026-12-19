@@ -36,6 +36,10 @@ const LOCKED_REASONS = {
 const todayIso = () => new Date().toISOString().slice(0, 10);
 // "50 000" -> "50000"
 const clean = (value = '') => value.replace(/\s/g, '');
+// Оставляет только цифры и разбивает тысячи пробелами: "50000" -> "50 000"
+const digitsOnly = (event) => {
+	event.target.value = event.target.value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+};
 const sumStages = (list = []) =>
 	list.reduce((sum, item) => sum + (Number(clean(item?.budget)) || 0), 0);
 
@@ -255,7 +259,14 @@ export default function CreateOrderModal({ orderId = null, onClose, onCreated, o
 								{loadError}
 							</p>
 							<button type="button" className={styles.close} onClick={onClose} aria-label="Закрыть">
-								×
+								<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+									<path
+										d="M2 2l10 10M12 2L2 12"
+										stroke="#000"
+										strokeWidth="2.4"
+										strokeLinecap="round"
+									/>
+								</svg>
 							</button>
 						</>
 					) : (
@@ -321,6 +332,7 @@ export default function CreateOrderModal({ orderId = null, onClose, onCreated, o
 									control={control}
 									render={({ field }) => (
 										<TagInput
+											label="Инструменты"
 											placeholder="Инструменты *"
 											value={field.value}
 											onChange={field.onChange}
@@ -358,7 +370,10 @@ export default function CreateOrderModal({ orderId = null, onClose, onCreated, o
 										label="Бюджет"
 										placeholder="Бюджет, ₽"
 										error={errors.budget?.message}
-										inputProps={{ ...register('budget'), inputMode: 'numeric' }}
+										inputProps={{
+											...register('budget', { onChange: digitsOnly }),
+											inputMode: 'numeric',
+										}}
 									/>
 								)}
 
@@ -425,7 +440,7 @@ export default function CreateOrderModal({ orderId = null, onClose, onCreated, o
 														placeholder="Бюджет, ₽"
 														error={errors.stages?.[index]?.budget?.message}
 														inputProps={{
-															...register(`stages.${index}.budget`),
+															...register(`stages.${index}.budget`, { onChange: digitsOnly }),
 															inputMode: 'numeric',
 														}}
 													/>

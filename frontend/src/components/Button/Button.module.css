@@ -14,6 +14,35 @@
 .role {
 	background: transparent;
 }
+
+.large{
+display: flex;
+	align-items: center;
+	height: 48px;
+	padding: 14px 196px;
+
+	background: var(--colorBtn-primary-default);
+
+	border-radius: 100px;
+	border: 2px dashed var(--colorBtn-primary-default);
+
+	font-size: 18px;
+	line-height: 20px;
+	letter-spacing: -0.02em;
+
+	color: var(--colorBg-black);
+	transition: all 0.3s;
+}
+.large:hover {
+	background: none;
+	border: 2px dashed var(--colorBg-black);
+}
+
+.large:active {
+	background: var(--colorBtn-primary-active);
+	border: 2px dashed var(--colorBtn-primary-active);
+}
+
 .primary {
 	display: flex;
 	align-items: center;

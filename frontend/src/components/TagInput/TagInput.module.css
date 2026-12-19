@@ -7,6 +7,7 @@
 
 .inputWrap {
 	display: flex;
+	justify-content: space-between;
 	align-items: center;
 	gap: 12px;
 	height: 56px;
@@ -30,6 +31,7 @@
 	min-width: 0;
 	font-family: var(--font-secondery);
 	font-size: 18px;
+
 }
 
 .input::placeholder {
