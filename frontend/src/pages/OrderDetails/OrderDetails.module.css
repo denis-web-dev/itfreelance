@@ -135,6 +135,7 @@
 }
 
 .fact {
+	max-width: 333px;
 	margin-bottom: 12px;
 }
 
@@ -147,7 +148,7 @@
 
 .factValue {
 	font-family: var(--font-primary);
-	font-size: 22px;
+	font-size: 18px;
 }
 
 .stages {

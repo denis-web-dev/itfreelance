@@ -148,7 +148,7 @@ export const getPublicProfile = async (targetId) => {
 		where: { id: targetId },
 		select: { id: true, email: true, role: true, isActive: true },
 	});
-	// Заблокированных и служебные аккаунты для остальных «не существует»
+
 	if (!target || !target.isActive || target.role === 'ADMIN') {
 		throw ApiError.notFound('Пользователь не найден');
 	}

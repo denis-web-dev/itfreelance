@@ -7,12 +7,14 @@ const MAX_TAG_LENGTH = 50;
 export default function TagInput({
 	label,
 	placeholder,
+	labelClassName,
 	value = [],
 	suggestions = [],
 	onChange,
 	error,
 	maxItems = 20,
 	className,
+	width,
 }) {
 	const [draft, setDraft] = useState('');
 	const isFull = value.length >= maxItems;
@@ -44,7 +46,7 @@ export default function TagInput({
 	const removeTag = (tag) => onChange(value.filter((t) => t !== tag));
 
 	return (
-		<div className={clsx(styles.field, className)}>
+		<div className={clsx(styles.field, className)} style={{ width }}>
 			<div className={clsx(styles.inputWrap, error && styles.inputError)}>
 				<input
 					className={styles.input}
@@ -58,9 +60,8 @@ export default function TagInput({
 					maxLength={MAX_TAG_LENGTH}
 					aria-label={label}
 				/>
-				<span className={styles.label}>{label}</span>
+				<span className={clsx(styles.label, labelClassName)}>{label}</span>
 			</div>
-
 			{suggestions.length > 0 && (
 				<datalist id={listId}>
 					{suggestions.map((s) => (
@@ -68,7 +69,6 @@ export default function TagInput({
 					))}
 				</datalist>
 			)}
-
 			{value.length > 0 && (
 				<ul className={styles.chips}>
 					{value.map((tag) => (
@@ -103,7 +103,6 @@ export default function TagInput({
 					))}
 				</ul>
 			)}
-
 			{error && <p className={styles.error}>{error}</p>}
 		</div>
 	);

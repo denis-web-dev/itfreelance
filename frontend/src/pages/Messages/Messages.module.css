@@ -1,113 +1,22 @@
-/* .page {
-	min-height: 100vh;
-	padding: 15px;
-	background: #0cb761;
-}
-
-.shell {
-	padding: 24px 28px 32px;
-	background: #fff;
-	border-radius: 30px;
-}
-
-.title {
-	margin-bottom: 24px;
+.wrapper {
+	background: #1a1a1a;
 	font-family: var(--font-primary);
-	font-size: 40px;
-	font-weight: 400;
+	margin: 0 auto;
+	padding: 15px;
+	min-height: 100vh;
+	min-height: 100dvh;
 }
-
-.status,
-.error {
-	font-family: var(--font-secondery);
-	color: #7b7b7b;
-}
-
-.error {
-	color: #cc4422;
-}
-
-.layout {
-	display: grid;
-	grid-template-columns: 340px minmax(0, 1fr);
-	gap: 24px;
-	align-items: start;
-}
-
-.list {
+.content {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.item {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	width: 100%;
-	padding: 16px 20px;
-	border-radius: 20px;
-	background: #ececec;
-	text-align: left;
-	cursor: pointer;
-	transition: background-color 0.2s;
-}
-
-.item:hover {
-	background: #e0e0e0;
-}
-
-.itemActive {
-	background: #1a1a1a;
-	color: #fff;
-}
-
-.itemName {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	font-family: var(--font-primary);
-	font-size: 18px;
-}
-
-.itemOrder,
-.itemLast {
-	font-family: var(--font-secondery);
-	font-size: 14px;
-	opacity: 0.7;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.badge {
-	min-width: 24px;
-	padding: 2px 8px;
-	border-radius: 100px;
-	background: #37f737;
-	color: #1a1a1a;
-	font-size: 13px;
-	text-align: center;
-}
-
-@media (max-width: 900px) {
-	.layout {
-		grid-template-columns: 1fr;
-	}
-} */
-
-.page {
-	min-height: 100vh;
-	padding: 15px;
-	background: #1a1a1a;
+	gap: 14px;
+	margin: 0 auto;
 }
 
 .shell {
 	min-height: 70vh;
-	padding: 32px 28px 40px;
+	padding: 40px;
+	margin-top: 17px;
 	background: #fff;
 	border-radius: 30px;
 }
@@ -146,19 +55,19 @@
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 16px;
-	margin-bottom: 20px;
+	margin-bottom: 13px;
 }
 
 .title {
 	font-family: var(--font-primary);
-	font-size: 36px;
+	font-size: 25px;
 	font-weight: 400;
 }
 
 .count,
 .status {
 	font-family: var(--font-secondery);
-	color: #7b7b7b;
+	color: var(--colorText-secondary);
 }
 
 .error {
@@ -190,7 +99,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-	padding: 24px 88px 24px 28px;
+	padding: 20px;
 	color: inherit;
 }
 
@@ -199,6 +108,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
+	margin-bottom: 8px;
 }
 
 .name {
@@ -206,7 +116,7 @@
 	align-items: center;
 	gap: 12px;
 	font-family: var(--font-primary);
-	font-size: 24px;
+	font-size: 18px;
 }
 
 .dot {
@@ -270,20 +180,28 @@
 	display: grid;
 	grid-template-columns: 1fr auto;
 	gap: 8px 12px;
-	width: 280px;
+	width: 200px;
 	padding: 16px 20px;
 	border-radius: 20px;
 	background: #fff;
-	box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+	box-shadow:
+		0px 0px 6px rgba(0, 16, 61, 0.06),
+		0px 6px 12px rgba(0, 16, 61, 0.06),
+		0px 6px 20px rgba(0, 16, 61, 0.06),
+		0px 10px 36px rgba(0, 16, 61, 0.08);
 }
 
 .popText {
 	font-family: var(--font-secondery);
-	font-size: 15px;
-	color: #5a5a5a;
+	color: var(--colorText-secondary);
+	font-size: 14px;
 }
 
 .popClose {
+	position: absolute;
+	right: 16px;
+	top: 12px;
+	transform: rotate(45deg);
 	font-size: 22px;
 	line-height: 1;
 	cursor: pointer;
@@ -292,10 +210,16 @@
 .popDelete {
 	grid-column: 1 / -1;
 	justify-self: start;
-	font-family: var(--font-primary);
-	font-size: 20px;
-	color: #cc4422;
+	font-size: 16px;
+	color: var(--colorText-primary);
 	cursor: pointer;
+}
+
+.iconBtnClose {
+	fill: var(--colorBtn-tertiary-default);
+}
+.iconBtnClose:hover {
+	fill: var(--colorBtn-tertiary-hover);
 }
 
 @media (max-width: 700px) {

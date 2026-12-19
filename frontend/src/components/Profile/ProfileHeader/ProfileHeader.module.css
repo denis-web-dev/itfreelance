@@ -1,5 +1,5 @@
 .headerProfile {
-	padding-top: 16px;
+	padding: 25px;
 }
 
 .bgHero {
@@ -9,7 +9,6 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 0 25px;
 }
 
 .logo {
@@ -24,7 +23,7 @@
 }
 
 .navLink {
-	font-size: 16px;
+	font-size: 20px;
 	color: var(--colorText-primary);
 	text-decoration: none;
 	background: #dedede;
@@ -116,7 +115,6 @@
 	.headerInner {
 		flex-direction: column;
 		gap: 15px;
-		padding: 0 15px;
 	}
 	.nav {
 		margin-left: 0;

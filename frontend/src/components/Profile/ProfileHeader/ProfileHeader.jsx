@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react';
 import { getUnreadCount } from '../../../services/conversationsApi';
 import { useAuth } from '../../../contexts/AuthContext';
 import styles from './ProfileHeader.module.css';
-import logoBlack from '../../../assets/img-header/Logo.png';
 import NotificationsMenu from '../../NotificationsMenu/NotificationsMenu';
+import logoBlack from '../../../assets/img-header/Logo.png';
+import logoWhite from '../../../assets/img-header/Logo-white.png';
 
-export default function ProfileHeader({ className = '' }) {
+export default function ProfileHeader({ className = '', theme = 'light' }) {
 	const { user } = useAuth();
+	const logo = theme === 'dark' ? logoWhite : logoBlack;
 
 	const [unread, setUnread] = useState(0);
 
@@ -31,10 +33,10 @@ export default function ProfileHeader({ className = '' }) {
 	}, [user]);
 
 	return (
-		<header className={`${styles.headerProfile} ${className}`}>
+		<header className={`${styles.headerProfile} ${styles[theme]} ${className}`}>
 			<div className={styles.headerInner}>
 				<Link to="/" className={styles.logo}>
-					<img src={logoBlack} alt="Logotip" />
+					<img src={logo} alt="Logotip" />
 				</Link>
 				<nav className={styles.nav}>
 					<Link to="/orders" className={styles.navLink}>
