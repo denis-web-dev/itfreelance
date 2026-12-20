@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import clsx from 'clsx';
 import styles from './TagInput.module.css';
+import { toolKey } from '../../utils/toolKey';
 
 const MAX_TAG_LENGTH = 50;
 
@@ -22,8 +23,8 @@ export default function TagInput({
 	const listId = useId();
 
 	// Если название есть в подсказках, приводим регистр к эталонному: «react» -> «React»
-	const canonical = (name) =>
-		suggestions.find((s) => s.toLowerCase() === name.toLowerCase()) ?? name;
+	// «nodejs» -> «Node.js», если такое название есть в подсказках
+	const canonical = (name) => suggestions.find((s) => toolKey(s) === toolKey(name)) ?? name;
 
 	const addTag = (raw) => {
 		const name = canonical(raw.trim().slice(0, MAX_TAG_LENGTH));

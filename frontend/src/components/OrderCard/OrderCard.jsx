@@ -75,6 +75,12 @@ export default function OrderCard({
 							<span className={styles.budgetValue}>{order.customer.name}</span>
 						</div>
 					)}
+					{isOwn && order.executor && (
+						<div className={styles.budget}>
+							<span className={styles.budgetLabel}>Исполнитель</span>
+							<span className={styles.budgetValue}>{order.executor.name}</span>
+						</div>
+					)}
 
 					{/* Дедлайн показываем только у заказа в работе (в «Сделки → Активные») */}
 					{isMine && order.status === 'IN_PROGRESS' && order.deadline && !statusLabel && (
