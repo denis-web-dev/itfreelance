@@ -2091,3 +2091,117 @@ describe('/conversations: поиск', () => {
 		expect(res.body.data.items).toHaveLength(0);
 	});
 });
+
+describe('Инструменты: написание не важно', () => {
+	it('фильтр и поиск находят «NodeJs», «node js» и «Node.js» одинаково', async () => {
+		const customer = await createCustomer();
+		await postOrder(customer.accessToken, {
+			...validOrder(),
+			title: 'Первый на Node',
+			tools: ['NodeJs'],
+		});
+		await postOrder(customer.accessToken, {
+			...validOrder(),
+			title: 'Второй на сервере',
+			tools: ['node js'],
+		});
+		await postOrder(customer.accessToken, {
+			...validOrder(),
+			title: 'Третий на React',
+			tools: ['React'],
+		});
+
+		const byFilter = await listOrders(customer.accessToken, { tools: 'Node.js' });
+		const bySearch = await listOrders(customer.accessToken, { search: 'node.js' });
+
+		const titles = (res) => res.body.data.items.map((order) => order.title).sort();
+		expect(titles(byFilter)).toEqual(['Второй на сервере', 'Первый на Node']);
+		expect(titles(bySearch)).toEqual(['Второй на сервере', 'Первый на Node']);
+	});
+
+	it('фильтр по нескольким инструментам: подходит любой', async () => {
+		const customer = await createCustomer();
+		await postOrder(customer.accessToken, { ...validOrder(), title: 'На Vue', tools: ['VueJS'] });
+		await postOrder(customer.accessToken, { ...validOrder(), title: 'На React', tools: ['React'] });
+		await postOrder(customer.accessToken, {
+			...validOrder(),
+			title: 'На Python',
+			tools: ['Python'],
+		});
+
+		const res = await listOrders(customer.accessToken, { tools: 'Vue.js,React' });
+
+		expect(res.body.data.items.map((order) => order.title).sort()).toEqual(['На React', 'На Vue']);
+	});
+});
+
+describe('«Мои заказы»: выбранный исполнитель', () => {
+	it('у заказа в работе виден исполнитель, у открытого его нет', async () => {
+		const customer = await createCustomer();
+		const freelancer = await createFreelancer();
+		await insertOrder(customer.id, { title: 'Открытый заказ' });
+		const working = await insertOrder(customer.id, { title: 'Заказ в работе' });
+		await respondTo(freelancer.accessToken, working.id);
+		const responseId = await responseIdOf(customer, working.id, freelancer.id);
+		await chooseResponse(customer.accessToken, working.id, responseId);
+
+		const res = await listMine(customer.accessToken);
+
+		const byTitle = Object.fromEntries(res.body.data.items.map((item) => [item.title, item]));
+		expect(byTitle['Заказ в работе'].executor).toMatchObject({
+			id: freelancer.id,
+			name: 'Иван Петров',
+		});
+		expect(byTitle['Открытый заказ'].executor).toBeNull();
+	});
+});
+describe('Уведомление «Ваш отклик отклонён»', () => {
+	it('отклонение заказчиком: исполнитель получает уведомление об этом заказе', async () => {
+		const customer = await createCustomer();
+		const freelancer = await createFreelancer();
+		const order = await insertOrder(customer.id, { title: 'Заказ с отказом' });
+		await respondTo(freelancer.accessToken, order.id);
+		const responseId = await responseIdOf(customer, order.id, freelancer.id);
+
+		await dismissResponse(customer.accessToken, order.id, responseId);
+
+		const res = await notificationsOf(freelancer.accessToken);
+		expect(res.body.data.items[0]).toMatchObject({
+			type: 'RESPONSE_REJECTED',
+			title: 'Ваш отклик отклонён',
+			body: 'Заказ с отказом',
+			orderId: order.id,
+		});
+	});
+
+	it('выбор другого исполнителя: остальные получают уведомление об отказе', async () => {
+		const customer = await createCustomer();
+		const chosen = await createFreelancer('chosen@example.com');
+		const other = await createFreelancer('other@example.com');
+		const order = await insertOrder(customer.id, { title: 'Заказ на двоих' });
+		await respondTo(chosen.accessToken, order.id);
+		await respondTo(other.accessToken, order.id);
+		const responseId = await responseIdOf(customer, order.id, chosen.id);
+
+		await chooseResponse(customer.accessToken, order.id, responseId);
+
+		const forOther = await notificationsOf(other.accessToken);
+		const forChosen = await notificationsOf(chosen.accessToken);
+		expect(forOther.body.data.items[0].type).toBe('RESPONSE_REJECTED');
+		expect(forChosen.body.data.items[0].type).toBe('EXECUTOR_SELECTED');
+	});
+
+	it('повторное отклонение: 409 и второго уведомления нет', async () => {
+		const customer = await createCustomer();
+		const freelancer = await createFreelancer();
+		const order = await insertOrder(customer.id);
+		await respondTo(freelancer.accessToken, order.id);
+		const responseId = await responseIdOf(customer, order.id, freelancer.id);
+		await dismissResponse(customer.accessToken, order.id, responseId);
+
+		const again = await dismissResponse(customer.accessToken, order.id, responseId);
+
+		expect(again.status).toBe(409);
+		expect(await prisma.notification.count({ where: { userId: freelancer.id } })).toBe(1);
+	});
+});

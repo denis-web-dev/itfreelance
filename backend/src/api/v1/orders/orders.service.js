@@ -53,12 +53,24 @@ const pick = (source, keys) =>
 		keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]),
 	);
 
-const toDto = ({ customer, favorites, deadline, _count, ...order }) => ({
+const toDto = ({ customer, favorites, deadline, _count, executor, ...order }) => ({
 	...order,
 	deadline: deadline ? deadline.toISOString().slice(0, 10) : null,
 	isFavorite: (favorites?.length ?? 0) > 0,
 	// Сколько откликов ждут решения: есть только в списке «мои заказы»
 	...(_count ? { responsesCount: _count.responses } : {}),
+	// Выбранный исполнитель: есть только в списке «мои заказы» (null, пока не выбран)
+	...(executor !== undefined
+		? {
+				executor: executor
+					? {
+							id: executor.id,
+							name: executor.profile?.fullName || 'Исполнитель',
+							avatarUrl: executor.profile?.avatarUrl ?? null,
+						}
+					: null,
+			}
+		: {}),
 	customer: {
 		id: customer.id,
 		name: customer.profile?.companyName || customer.profile?.fullName || 'Заказчик',
@@ -127,13 +139,13 @@ export const listOrders = async (
 	}
 	// Исполнителю не показываем заказы, где его отклик отклонили: они только во вкладке «Отклонённые»
 	where.NOT = { responses: { some: { freelancerId: userId, status: 'REJECTED' } } };
-		if (tools?.length) {
-			// По ключам: «NodeJs» находится по фильтру «Node.js». Старое точное совпадение оставлено
-			// на случай заказов без ключей
-			where.AND = [
-				{ OR: [{ toolsKeys: { hasSome: toolKeys(tools) } }, { tools: { hasSome: tools } }] },
-			];
-		}
+	if (tools?.length) {
+		// По ключам: «NodeJs» находится по фильтру «Node.js». Старое точное совпадение оставлено
+		// на случай заказов без ключей
+		where.AND = [
+			{ OR: [{ toolsKeys: { hasSome: toolKeys(tools) } }, { tools: { hasSome: tools } }] },
+		];
+	}
 	if (search) {
 		const pattern = escapeLike(search);
 		const searchKey = toolKey(search);
@@ -208,6 +220,9 @@ export const listMyOrders = async (userId, { status, page, limit }) => {
 			select: {
 				...listSelectFor(userId),
 				// Только отклики, ждущие решения: по ним в карточке появляется «Выбрать исполнителя»
+				executor: {
+					select: { id: true, profile: { select: { fullName: true, avatarUrl: true } } },
+				},
 				_count: { select: { responses: { where: { status: 'PENDING' } } } },
 			},
 		}),
@@ -315,10 +330,10 @@ export const updateOrder = async (userId, orderId, input) => {
 
 	const data = pick(input, EDITABLE_FIELDS);
 	// Инструменты изменились, значит, обновляем и строку для поиска
-		if (data.tools) {
-			data.toolsSearch = toolsToSearchText(data.tools);
-			data.toolsKeys = toolKeys(data.tools);
-		}
+	if (data.tools) {
+		data.toolsSearch = toolsToSearchText(data.tools);
+		data.toolsKeys = toolKeys(data.tools);
+	}
 	// null очищает дедлайн
 	if (input.deadline !== undefined) {
 		data.deadline = input.deadline ? new Date(input.deadline) : null;
@@ -431,10 +446,28 @@ export const selectResponse = async (customerId, orderId, responseId) => {
 		}
 
 		await tx.orderResponse.update({ where: { id: responseId }, data: { status: 'SELECTED' } });
-		await tx.orderResponse.updateMany({
+
+		// Остальные отклики отклоняются, и каждый такой исполнитель получает уведомление
+		const others = await tx.orderResponse.findMany({
 			where: { orderId, id: { not: responseId }, status: 'PENDING' },
-			data: { status: 'REJECTED' },
+			select: { id: true, freelancerId: true },
 		});
+		if (others.length > 0) {
+			await tx.orderResponse.updateMany({
+				where: { id: { in: others.map((item) => item.id) } },
+				data: { status: 'REJECTED' },
+			});
+			await tx.notification.createMany({
+				data: others.map((item) => ({
+					userId: item.freelancerId,
+					type: 'RESPONSE_REJECTED',
+					title: 'Ваш отклик отклонён',
+					body: order.title,
+					orderId,
+				})),
+			});
+		}
+
 		await tx.notification.create({
 			data: {
 				userId: response.freelancerId,
@@ -444,6 +477,7 @@ export const selectResponse = async (customerId, orderId, responseId) => {
 				orderId,
 			},
 		});
+
 		// Чат появляется вместе с выбором исполнителя: один чат на заказ
 		await tx.conversation.create({
 			data: { orderId, customerId, freelancerId: response.freelancerId },
@@ -454,21 +488,36 @@ export const selectResponse = async (customerId, orderId, responseId) => {
 };
 
 // Заказчик отклоняет отклик (крестик)
+// Заказчик отклоняет отклик (крестик)
 export const rejectResponse = async (customerId, orderId, responseId) => {
-	await findOwnedOrder(orderId, customerId);
+	const order = await findOwnedOrder(orderId, customerId);
 
-	const { count } = await prisma.orderResponse.updateMany({
-		where: { id: responseId, orderId, status: 'PENDING' },
-		data: { status: 'REJECTED' },
+	// Отклик ищем среди откликов именно этого заказа: чужой id не подойдёт
+	const response = await prisma.orderResponse.findFirst({
+		where: { id: responseId, orderId },
+		select: { status: true, freelancerId: true },
 	});
-	if (count === 0) {
-		const exists = await prisma.orderResponse.findFirst({
-			where: { id: responseId, orderId },
-			select: { id: true },
+	if (!response) throw ApiError.notFound('Отклик не найден');
+	if (response.status !== 'PENDING') throw ApiError.conflict('Этот отклик уже обработан');
+
+	await prisma.$transaction(async (tx) => {
+		// Условие status в запросе защищает от гонки: двойное нажатие не создаст два уведомления
+		const { count } = await tx.orderResponse.updateMany({
+			where: { id: responseId, orderId, status: 'PENDING' },
+			data: { status: 'REJECTED' },
 		});
-		if (!exists) throw ApiError.notFound('Отклик не найден');
-		throw ApiError.conflict('Этот отклик уже обработан');
-	}
+		if (count === 0) throw ApiError.conflict('Этот отклик уже обработан');
+
+		await tx.notification.create({
+			data: {
+				userId: response.freelancerId,
+				type: 'RESPONSE_REJECTED',
+				title: 'Ваш отклик отклонён',
+				body: order.title,
+				orderId,
+			},
+		});
+	});
 
 	return getOrder(orderId, { id: customerId });
 };
