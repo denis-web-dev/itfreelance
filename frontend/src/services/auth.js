@@ -11,3 +11,9 @@ export const loginUser = ({ email, password }) =>
 
 export const refreshTokens = (refreshToken) =>
 	request('/auth/refresh', { method: 'POST', body: { refreshToken } });
+
+export const forgotPassword = (email) =>
+	request('/auth/forgot-password', { method: 'POST', body: { email } });
+
+export const resetPassword = ({ token, password }) =>
+	request('/auth/reset-password', { method: 'POST', body: { token, password } });

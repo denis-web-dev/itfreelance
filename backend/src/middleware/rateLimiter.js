@@ -21,3 +21,11 @@ export const messageRateLimiter = rateLimit({
 	skip: () => process.env.NODE_ENV === 'test',
 	message: { success: false, message: 'Слишком много сообщений. Подождите минуту.' },
 });
+
+// Восстановление пароля: строгий лимит, чтобы не рассылать письма всем подряд
+export const passwordResetRateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 5,
+	skip: () => process.env.NODE_ENV === 'test',
+	message: { success: false, message: 'Слишком много попыток. Попробуйте позже.' },
+});
