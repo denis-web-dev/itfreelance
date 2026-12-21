@@ -10,6 +10,7 @@ import {
 } from '../../../schemas/order.schema.js';
 import * as ordersController from './orders.controller.js';
 import * as favoritesController from './favorites.controller.js';
+import * as dealsController from './deals.controller.js';
 
 const router = Router();
 
@@ -69,5 +70,9 @@ router.post(
 	requireRole('CUSTOMER'),
 	ordersController.rejectResponse,
 );
+
+router.get('/:id/deal', dealsController.get);
+router.post('/:id/deal/freeze', requireRole('CUSTOMER'), dealsController.freeze);
+router.post('/:id/deal/start', requireRole('FREELANCER'), dealsController.start);
 
 export default router;
