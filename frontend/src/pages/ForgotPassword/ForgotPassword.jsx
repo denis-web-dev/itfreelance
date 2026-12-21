@@ -1,10 +1,11 @@
-/* eslint-disable no-console */
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import InputForm from '../../components/InputForm/InputForm';
 import CloseButton from '../../components/ui/CloseButton/CloseButton';
+import { forgotPassword } from '../../services/auth';
 import clsx from 'clsx';
 import styles from './ForgotPassword.module.css';
 
@@ -13,18 +14,28 @@ const schema = z.object({
 });
 
 function ForgotPassword() {
+	const navigate = useNavigate();
+	const [status, setStatus] = useState(null);
+
 	const {
 		register,
 		handleSubmit,
-		formState: { errors },
+		formState: { errors, isSubmitting },
 	} = useForm({
 		resolver: zodResolver(schema),
 	});
 
-	const onSubmit = (data) => {
-		console.log('Восстановление пароля для:', data.email);
-		// Здесь позже будет API-запрос
-		alert('На вашу почту отправлена ссылка для восстановления пароля (симуляция)');
+	const onSubmit = async (data) => {
+		setStatus(null);
+		try {
+			const res = await forgotPassword(data.email);
+			setStatus({ type: 'success', text: res.message });
+		} catch (error) {
+			setStatus({
+				type: 'error',
+				text: error.message || 'Не удалось отправить запрос. Попробуйте позже.',
+			});
+		}
 	};
 
 	return (
@@ -39,6 +50,7 @@ function ForgotPassword() {
 						variant="dark"
 						className={styles['block-bg-close-btn']}
 						ariaLabel="Закрыть"
+						onClick={() => navigate('/login')}
 					/>
 
 					<svg
@@ -68,8 +80,17 @@ function ForgotPassword() {
 							{...register('email')}
 						/>
 
-						<button type="submit" className={styles['form__btn-forgot']}>
-							Отправить
+						{status && (
+							<p
+								className={status.type === 'success' ? styles.notice : styles.noticeError}
+								role={status.type === 'success' ? 'status' : 'alert'}
+							>
+								{status.text}
+							</p>
+						)}
+
+						<button type="submit" className={styles['form__btn-forgot']} disabled={isSubmitting}>
+							{isSubmitting ? 'Отправляем...' : 'Отправить'}
 						</button>
 					</form>
 

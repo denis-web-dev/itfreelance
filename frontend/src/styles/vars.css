@@ -69,3 +69,22 @@
 	--colorFilter-grey: #b7b7b7;
 	--colorFilter-active: #29e429;
 }
+:root {
+	--btn-size: 56px;
+	--btn-icon: 24px;
+}
+@media (max-width: 1440px) {
+	:root { --btn-size: 48px; --btn-icon: 22px; }
+}
+@media (max-width: 1024px) {
+	:root { --btn-size: 48px; --btn-icon: 20px; }
+}
+@media (max-width: 768px) {
+	:root { --btn-size: 44px; --btn-icon: 18px; }
+}
+@media (max-width: 600px) {
+	:root { --btn-size: 40px; --btn-icon: 16px; }
+}
+@media (max-width: 375px) {
+	:root { --btn-size: 40px; --btn-icon: 15px; }
+}

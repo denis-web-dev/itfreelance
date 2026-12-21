@@ -1,5 +1,6 @@
 .headerProfile {
 	padding: 25px;
+	position: relative;
 }
 
 .bgHero {
@@ -47,9 +48,9 @@
 
 .profileHeaderBtnNotification {
 	background: none;
-	border: 1px solid #d9d9d9;
-	width: 56px;
-	height: 56px;
+	border: 2px solid #d9d9d9;
+	width: var(--btn-size);
+	height: var(--btn-size);
 	background: #d9d9d9;
 	cursor: pointer;
 	padding: 8px;
@@ -58,7 +59,7 @@
 }
 .profileHeaderBtnNotification:hover {
 	background: none;
-	border: 1px solid #37f737;
+	border: 2px solid #d9d9d9;
 }
 
 .profileHeaderUser {
@@ -82,10 +83,21 @@
 	transition: all 0.2s;
 }
 
-.profileHeaderEmailLink {
+/* БЫЛО */
+/* .profileHeaderEmailLink {
 	position: relative;
 	top: 16px;
 	left: 15px;
+} */
+
+/* СТАЛО */
+.profileHeaderEmailLink {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
 }
 
 .profileHeaderEmail:hover {
@@ -105,7 +117,7 @@
 }
 
 /* Адаптив */
-@media (max-width: 1200px) {
+/* @media (max-width: 1200px) {
 	.nav {
 		margin-left: 40px;
 	}
@@ -118,5 +130,518 @@
 	}
 	.nav {
 		margin-left: 0;
+	}
+} */
+
+/* ============================================================
+   АДАПТИВ
+   1920px → 1440px → планшет (1024/768) → мобилка (600/375)
+   Базовые правила выше не трогаем — только переопределяем.
+   ============================================================ */
+
+/* ---------- 1920px+: ограничиваем ширину шапки ---------- */
+@media (min-width: 1600px) {
+	.headerInner {
+		max-width: 1600px;
+		margin: 0 auto;
+	}
+}
+
+/* ---------- 1440px ---------- */
+@media (max-width: 1440px) {
+	.headerProfile {
+		padding: 20px 32px;
+	}
+
+	.headerInner {
+		max-width: 1360px;
+		margin: 0 auto;
+	}
+
+	.nav {
+		left: 240px;
+		gap: 12px;
+	}
+
+	.navLink {
+		font-size: 18px;
+		padding: 14px;
+	}
+
+	.actions {
+		gap: 12px;
+	}
+
+	.profileHeaderBtnNotification,
+	.profileHeaderEmail,
+	.profileHeaderUser {
+		width: var(--btn-size);
+		height: var(--btn-size);
+	}
+}
+
+/* ---------- Планшет (≤ 1024px) ---------- */
+@media (max-width: 1024px) {
+	.headerProfile {
+		padding: 16px 24px;
+	}
+
+	.headerInner {
+		max-width: 100%;
+		gap: 16px;
+	}
+
+	/* Ключевое: убираем absolute, меню встаёт в поток */
+	.nav {
+		position: static;
+		left: auto;
+		margin-left: 0;
+		flex: 1;
+		justify-content: center;
+		gap: 10px;
+	}
+
+	.navLink {
+		font-size: 16px;
+		padding: 12px 14px;
+	}
+
+	.actions {
+		gap: 10px;
+	}
+
+	.profileHeaderBtnNotification,
+	.profileHeaderEmail,
+	.profileHeaderUser {
+		width: var(--btn-size);
+		height: var(--btn-size);
+	}
+
+	.profileHeaderEmailIcon {
+		width: 20px;
+		height: auto;
+	}
+}
+
+/* ---------- Узкий планшет / большой телефон (≤ 768px) ---------- */
+@media (max-width: 768px) {
+	.headerProfile {
+		padding: 14px 20px;
+	}
+
+	.logo img {
+		height: 32px;
+		width: auto;
+	}
+
+	.headerInner {
+		flex-direction: row; /* перебиваем старый column */
+		gap: 12px;
+	}
+
+	.nav {
+		display: none; /* на 768px меню уже мешает */
+	}
+
+	.actions {
+		gap: 10px;
+	}
+
+	.profileHeaderBtnNotification,
+	.profileHeaderEmail,
+	.profileHeaderUser {
+		width: var(--btn-size);
+		height: var(--btn-size);
+	}
+
+	.profileHeaderEmailIcon {
+		width: 18px;
+		height: auto;
+	}
+}
+
+/* ---------- Мобилка (≤ 600px) ---------- */
+@media (max-width: 600px) {
+	.headerProfile {
+		padding: 12px 16px;
+	}
+
+	.headerInner {
+		gap: 8px;
+	}
+
+	.actions {
+		gap: 8px;
+	}
+
+	.profileHeaderBtnNotification,
+	.profileHeaderEmail,
+	.profileHeaderUser {
+		width: var(--btn-size);
+		height: var(--btn-size);
+	}
+
+	.profileHeaderEmailIcon {
+		width: 16px;
+		height: auto;
+	}
+
+	.profileHeaderEmailDot {
+		width: 10px;
+		height: 10px;
+		top: -3px;
+		right: -3px;
+	}
+}
+
+/* ---------- 375px ---------- */
+@media (max-width: 375px) {
+	.headerProfile {
+		padding: 10px 12px;
+	}
+
+	.logo img {
+		height: 26px;
+		width: auto;
+	}
+
+	.headerInner {
+		gap: 6px;
+	}
+
+	.actions {
+		gap: 6px;
+	}
+
+	.profileHeaderBtnNotification,
+	.profileHeaderUser {
+		width: var(--btn-size);
+		height: var(--btn-size);
+	}
+
+	.profileHeaderEmail {
+		display: none;
+	}
+
+	.profileHeaderEmailIcon {
+		width: 15px;
+		height: auto;
+	}
+
+	.profileHeaderEmailDot {
+		width: 9px;
+		height: 9px;
+		top: -3px;
+		right: -3px;
+	}
+}
+
+/* Кнопка-бургер — по умолчанию скрыта (десктоп) */
+.burger {
+	display: none;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: #d9d9d9;
+	border: 2px solid #d9d9d9;
+	cursor: pointer;
+	padding: 12px;
+	align-items: center;
+	justify-content: center;
+	flex-direction: column;
+	gap: 4px;
+	transition: all 0.2s;
+	flex-shrink: 0;
+}
+
+.burger:hover {
+	background: none;
+	border: 2px solid #d9d9d9;
+}
+
+.burgerLine {
+	display: block;
+	width: 16px;
+	height: 2px;
+	background: #1a1a1a;
+	border-radius: 2px;
+	transition: all 0.2s;
+}
+
+/* Мобильное меню — скрыто по умолчанию, показывается только когда открыто */
+.mobileMenu {
+	position: absolute;
+	top: calc(100% + 8px);
+	left: 12px;
+	right: 12px;
+	z-index: 100;
+	background: #1a1a1a;
+	color: #fff;
+	border-radius: 24px;
+	padding: 20px 16px;
+	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+	font-family: var(--font-primary);
+	max-height: calc(100vh - 100px);
+	overflow-y: auto;
+}
+
+/* Профиль в меню */
+.mobileProfile {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.mobileProfileAvatar {
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	overflow: hidden;
+	background: #d9d9d9;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	color: #1a1a1a;
+	font-weight: 600;
+	font-size: 20px;
+}
+
+.mobileProfileAvatar img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.mobileProfileInfo {
+	min-width: 0;
+}
+
+.mobileProfileName {
+	font-size: 16px;
+	font-weight: 500;
+	color: #fff;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.mobileProfileRole {
+	font-size: 14px;
+	color: #9a9a9a;
+	margin-top: 2px;
+}
+
+/* Баланс */
+.mobileBalance {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 0;
+}
+
+.mobileBalanceValue {
+	font-size: 20px;
+	font-weight: 600;
+	color: #38f838;
+}
+
+.mobileBalanceLabel {
+	font-size: 16px;
+	color: #9a9a9a;
+}
+
+.mobileDivider {
+	height: 1px;
+	background: #3a3a3a;
+	margin: 12px 0;
+}
+
+/* Навигация в меню */
+.mobileNav {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.mobileItem {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 4px;
+	font-size: 18px;
+	color: #fff;
+	text-decoration: none;
+	background: none;
+	border: none;
+	cursor: pointer;
+	text-align: left;
+	width: 100%;
+	font-family: inherit;
+	transition: color 0.2s;
+}
+
+.mobileItem:hover {
+	color: #38f838;
+}
+
+.mobileIcon {
+	width: 24px;
+	text-align: center;
+	font-size: 18px;
+	flex-shrink: 0;
+}
+
+.mobileBadge {
+	margin-left: auto;
+	min-width: 22px;
+	height: 22px;
+	padding: 0 6px;
+	border-radius: 11px;
+	background: #ffcb30;
+	color: #1a1a1a;
+	font-size: 12px;
+	font-weight: 600;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* Действия в меню */
+.mobileActions {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.mobileAction {
+	padding: 12px 4px;
+	font-size: 18px;
+	color: #fff;
+	text-decoration: none;
+	background: none;
+	border: none;
+	cursor: pointer;
+	text-align: left;
+	width: 100%;
+	font-family: inherit;
+	transition: color 0.2s;
+}
+
+.mobileAction:hover {
+	color: #38f838;
+}
+
+/* ---------- Показ бургера на мобилке ---------- */
+@media (max-width: 768px) {
+	.burger {
+		display: flex;
+	}
+}
+
+@media (max-width: 600px) {
+	.burger {
+		width: 40px;
+		height: 40px;
+		gap: 3px;
+	}
+
+	.burgerLine {
+		width: 16px;
+	}
+
+	.mobileMenu {
+		left: 16px;
+		right: 16px;
+		padding: 16px 14px;
+		border-radius: 20px;
+	}
+
+	.mobileProfileAvatar {
+		width: 48px;
+		height: 48px;
+		font-size: 18px;
+	}
+
+	.mobileProfileName {
+		font-size: 15px;
+	}
+
+	.mobileProfileRole {
+		font-size: 13px;
+	}
+
+	.mobileBalanceValue {
+		font-size: 18px;
+	}
+
+	.mobileBalanceLabel {
+		font-size: 15px;
+	}
+
+	.mobileItem,
+	.mobileAction {
+		font-size: 16px;
+		padding: 10px 4px;
+	}
+
+	.mobileIcon {
+		width: 22px;
+		font-size: 16px;
+	}
+}
+
+@media (max-width: 375px) {
+	.burger {
+		width: 40px;
+		height: 40px;
+	}
+
+	.burgerLine {
+		width: 14px;
+	}
+
+	.mobileMenu {
+		left: 12px;
+		right: 12px;
+		padding: 14px 12px;
+		border-radius: 18px;
+	}
+
+	.mobileItem,
+	.mobileAction {
+		font-size: 15px;
+		padding: 9px 4px;
+	}
+
+	.mobileBalanceValue {
+		font-size: 17px;
+	}
+}
+.root button svg {
+	width: var(--btn-icon);
+	height: var(--btn-icon);
+	display: block;
+}
+
+@media (max-width: 600px) {
+	.panel {
+		position: fixed;
+		top: 70px;
+		left: 16px;
+		right: 16px;
+		width: auto;
+		max-height: calc(100vh - 90px);
+		border-radius: 16px;
+	}
+}
+
+@media (max-width: 375px) {
+	.panel {
+		top: 60px;
+		left: 12px;
+		right: 12px;
+		max-height: calc(100vh - 80px);
 	}
 }

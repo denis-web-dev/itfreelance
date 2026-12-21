@@ -41,6 +41,7 @@ model User {
   conversationsAsCustomer   Conversation[] @relation("ConversationCustomer")
   conversationsAsFreelancer Conversation[] @relation("ConversationFreelancer")
   messages                  Message[]
+  passwordResetTokens PasswordResetToken[]
 
   @@map("users")
 }
@@ -251,4 +252,18 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@map("messages")
+}
+
+// Ссылки для сброса пароля. Сам токен не хранится: только его sha256
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }

@@ -1,16 +1,25 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../../components/Button/Button';
 import InputForm from '../../components/InputForm/InputForm';
 import CloseButton from '../../components/ui/CloseButton/CloseButton';
+import { resetPassword } from '../../services/auth';
+import { toFieldErrors } from '../../services/api';
 import clsx from 'clsx';
 import styles from './ResetPassword.module.css';
 
+// Правила совпадают с сервером (auth.schema.js)
 const schema = z
 	.object({
-		password: z.string().min(6, 'Пароль минимум 6 символов'),
+		password: z
+			.string()
+			.min(8, 'Пароль должен содержать минимум 8 символов')
+			.max(72, 'Пароль не должен быть длиннее 72 символов')
+			.regex(/[A-Z]/, 'Пароль должен содержать хотя бы одну заглавную букву')
+			.regex(/[0-9]/, 'Пароль должен содержать хотя бы одну цифру'),
 		confirmPassword: z.string(),
 	})
 	.refine((data) => data.password === data.confirmPassword, {
@@ -20,20 +29,98 @@ const schema = z
 
 function ResetPassword() {
 	const navigate = useNavigate();
+	const [searchParams] = useSearchParams();
+	const token = searchParams.get('token');
+
+	const [done, setDone] = useState(false);
+	const [serverError, setServerError] = useState('');
 
 	const {
 		register,
 		handleSubmit,
-		formState: { errors },
+		setError,
+		formState: { errors, isSubmitting },
 	} = useForm({
 		resolver: zodResolver(schema),
 	});
 
-	const onSubmit = (data) => {
-		// Здесь позже будет API-запрос
-		alert('Пароль успешно изменён! (симуляция)');
-		navigate('/login');
+	const onSubmit = async (data) => {
+		setServerError('');
+		try {
+			await resetPassword({ token, password: data.password });
+			setDone(true);
+		} catch (error) {
+			const fieldErrors = Object.entries(toFieldErrors(error));
+			fieldErrors.forEach(([field, message]) => {
+				if (field === 'password') setError('password', { message });
+			});
+			if (fieldErrors.length === 0) {
+				setServerError(error.message || 'Не удалось изменить пароль. Попробуйте позже.');
+			}
+		}
 	};
+
+	let content;
+	if (!token) {
+		content = (
+			<div className={styles['form__container-new-pass']}>
+				<p className={styles.noticeError} role="alert">
+					Ссылка недействительна. Запросите восстановление пароля ещё раз.
+				</p>
+				<Link to="/forgot-password" className={styles['account__link-enter']}>
+					Запросить новую ссылку
+				</Link>
+			</div>
+		);
+	} else if (done) {
+		content = (
+			<div className={styles['form__container-new-pass']}>
+				<p className={styles.notice} role="status">
+					Пароль изменён. Теперь можно войти с новым паролем.
+				</p>
+				<Button type="button" variant="primary" onClick={() => navigate('/login')}>
+					Войти
+				</Button>
+			</div>
+		);
+	} else {
+		content = (
+			<form onSubmit={handleSubmit(onSubmit)} className={styles['form__container-new-pass']}>
+				<InputForm
+					type="password"
+					placeholder="Новый пароль"
+					label="Новый пароль"
+					name="password"
+					error={errors.password?.message}
+					showPasswordToggle={true}
+					{...register('password')}
+				/>
+
+				<InputForm
+					type="password"
+					placeholder="Повторите новый пароль"
+					label="Повторите новый пароль"
+					name="confirmPassword"
+					error={errors.confirmPassword?.message}
+					showPasswordToggle={true}
+					{...register('confirmPassword')}
+				/>
+
+				{serverError && (
+					<p className={styles.noticeError} role="alert">
+						{serverError}{' '}
+						<Link to="/forgot-password" className={styles['account__link-enter']}>
+							Запросить новую ссылку
+						</Link>
+					</p>
+				)}
+
+				<Button type="submit" variant="primary" disabled={isSubmitting}>
+					{isSubmitting ? 'Сохраняем...' : 'Сохранить пароль'}
+				</Button>
+			</form>
+		);
+	}
 
 	return (
 		<div className={styles['wrapper-new-pass']}>
@@ -46,6 +133,7 @@ function ResetPassword() {
 						variant="dark"
 						className={styles['block-bg-close-svg']}
 						ariaLabel="Закрыть"
+						onClick={() => navigate('/login')}
 					/>
 
 					<svg
@@ -63,31 +151,7 @@ function ResetPassword() {
 						/>
 					</svg>
 
-					<form onSubmit={handleSubmit(onSubmit)} className={styles['form__container-new-pass']}>
-						<InputForm
-							type="password"
-							placeholder="Новый пароль"
-							label="Новый пароль"
-							name="password"
-							error={errors.password?.message}
-							showPasswordToggle={true}
-							{...register('password')}
-						/>
-
-						<InputForm
-							type="password"
-							placeholder="Повторите новый пароль"
-							label="Повторите новый пароль"
-							name="confirmPassword"
-							error={errors.confirmPassword?.message}
-							showPasswordToggle={true}
-							{...register('confirmPassword')}
-						/>
-
-						<Button type="submit" variant="primary">
-							Сохранить пароль
-						</Button>
-					</form>
+					{content}
 
 					<div className={styles['account__link-new-pass']}>
 						<Link to="/login" className={styles['account__link-enter']}>

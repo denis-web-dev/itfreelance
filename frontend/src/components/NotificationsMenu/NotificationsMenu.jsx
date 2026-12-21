@@ -30,9 +30,9 @@ const fetchNotifications = async () => {
 	};
 };
 
-function BellIcon({ hasUnread }) {
+function BellIcon({ hasUnread, className }) {
 	return (
-		<svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+		<svg className={className} viewBox="0 0 22 22" fill="none" aria-hidden="true">
 			<path
 				fillRule="evenodd"
 				clipRule="evenodd"
@@ -144,7 +144,7 @@ export default function NotificationsMenu() {
 				aria-expanded={open}
 				aria-label={unread > 0 ? `Уведомления, непрочитанных: ${unread}` : 'Уведомления'}
 			>
-				<BellIcon hasUnread={unread > 0} />
+				<BellIcon hasUnread={unread > 0} className={styles.icon} />
 			</button>
 
 			{open && (
