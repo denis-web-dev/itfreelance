@@ -87,3 +87,10 @@
 	text-decoration: underline;
 	cursor: pointer;
 }
+.icon {
+	width: var(--btn-icon);
+	height: var(--btn-icon);
+	display: block;
+	margin-left: 3px;
+	flex-shrink: 0;
+}

@@ -24,3 +24,17 @@
 	margin: 0;
 	/* padding-bottom: 30px; */
 }
+
+@media (max-width: 768px) {
+  .backgroundImage{
+		display: none;
+	}
+	.background {
+	width: 100%;
+	max-width: 1890px;
+	min-height: 100%;
+	z-index: 0;
+	background-color: #fff;
+	border-radius: 20px;
+}
+}
