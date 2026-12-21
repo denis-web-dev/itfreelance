@@ -84,6 +84,19 @@
 	color: #7b7b7b;
 }
 
+.panelIcon {
+	flex: none;
+	width: 24px;
+	height: 24px;
+}
+
+.dealSum {
+	margin-top: 12px;
+	font-family: var(--font-secondery);
+	font-size: 14px;
+	color: #5a5a5a;
+}
+
 @media (max-width: 1000px) {
 	.layout {
 		grid-template-columns: 1fr;

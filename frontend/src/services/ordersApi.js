@@ -68,6 +68,15 @@ export const removeFavorite = (id) =>
 export const getFavoriteOrders = (params, { signal } = {}) =>
 	authRequest(`${BASE}/favorites${buildQuery(params)}`, { signal });
 
+export const getDeal = (orderId, { signal } = {}) =>
+	authRequest(`${BASE}/${encodeURIComponent(orderId)}/deal`, { signal });
+
+export const freezeDeal = (orderId) =>
+	authRequest(`${BASE}/${encodeURIComponent(orderId)}/deal/freeze`, { method: 'POST' });
+
+export const startDeal = (orderId) =>
+	authRequest(`${BASE}/${encodeURIComponent(orderId)}/deal/start`, { method: 'POST' });
+
 /**
  * Список моих заказов (для вкладки «Сделки»).
  * @param {Object} params status (массив), page, limit

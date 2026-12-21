@@ -238,6 +238,43 @@
 .sendError {
 	flex-basis: 100%;
 }
+.systemMessage {
+	align-self: center;
+	max-width: min(100%, 460px);
+	padding: 12px 20px;
+	border-radius: 20px;
+	background: #ececec;
+	text-align: center;
+}
+
+.systemMessageText {
+	font-family: var(--font-secondery);
+	font-size: 15px;
+	color: #3a3a3a;
+}
+
+.startBtn {
+	margin-top: 16px;
+	height: 52px;
+	padding: 0 28px;
+	border-radius: 100px;
+	background: #37f737;
+	font-family: var(--font-primary);
+	font-size: 17px;
+	color: #1a1a1a;
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.startBtn:hover:not(:disabled) {
+	background: #1a1a1a;
+	color: #fff;
+}
+
+.startBtn:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
 
 @media (max-width: 700px) {
 	.chat {

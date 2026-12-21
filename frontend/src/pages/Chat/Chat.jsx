@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import ProfileHeader from '../../components/Profile/ProfileHeader/ProfileHeader';
 import ChatWindow from '../../components/ChatWindow/ChatWindow';
+import StatusBadge from '../../components/StatusBadge/StatusBadge';
+import IconClock from '../../assets/icons/status/clock.svg?react';
 import { useAuth } from '../../contexts/AuthContext';
 import { getConversation } from '../../services/conversationsApi';
 import { formatBudget } from '../../utils/format';
+import { getStageBadge } from '../../utils/dealStatus';
 import styles from './Chat.module.css';
 
 export default function Chat() {
@@ -16,6 +19,7 @@ export default function Chat() {
 	const [conversation, setConversation] = useState(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState('');
+	const [reloadKey, setReloadKey] = useState(0);
 
 	useEffect(() => {
 		let ignore = false;
@@ -43,7 +47,7 @@ export default function Chat() {
 		return () => {
 			ignore = true;
 		};
-	}, [id, logout]);
+	}, [id, logout, reloadKey]);
 
 	// «Назад»: на предыдущую страницу, а если страницу открыли напрямую, к списку чатов
 	const handleBack = () => {
@@ -51,7 +55,9 @@ export default function Chat() {
 		else navigate('/messages');
 	};
 
-	const stages = conversation?.order.stages ?? [];
+	const deal = conversation?.deal ?? null;
+	const notStarted = !deal || deal.status === 'FUNDED';
+	const stages = deal?.stages ?? conversation?.order.stages ?? [];
 
 	return (
 		<div className={styles.page}>
@@ -72,34 +78,54 @@ export default function Chat() {
 				{conversation && (
 					<div className={styles.layout}>
 						{/* key: при переходе в другой чат состояние окна сбрасывается */}
-						<ChatWindow key={conversation.id} conversation={conversation} />
+						<ChatWindow
+							key={conversation.id}
+							conversation={conversation}
+							onChanged={() => setReloadKey((key) => key + 1)}
+						/>
 
 						<aside className={styles.panel} aria-label="Состояние сделки">
 							<h2 className={styles.panelTitle}>
-								<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-									<path
-										fill="currentColor"
-										d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.4 0-8-3.6-8-8s3.6-8 8-8 8 3.6 8 8-3.6 8-8 8zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"
-									/>
-								</svg>
-								Сделка не запущена
+								{notStarted ? (
+									<>
+										<IconClock className={styles.panelIcon} aria-hidden="true" />
+										Сделка не запущена
+									</>
+								) : (
+									'Безопасная сделка'
+								)}
 							</h2>
+
+							{deal && (
+								<p className={styles.dealSum}>
+									Сумма сделки: {formatBudget(deal.amount)}. В резерве:{' '}
+									{formatBudget(deal.frozenAmount)}
+								</p>
+							)}
 
 							{stages.length > 0 && (
 								<ol className={styles.stages}>
 									{stages.map((stage) => (
 										<li key={stage.position} className={styles.stage}>
-											<span className={styles.stageNumber}>Этап {stage.position}</span>
+											{notStarted ? (
+												<span className={styles.stageNumber}>Этап {stage.position}</span>
+											) : (
+												<StatusBadge badge={getStageBadge(stage)} />
+											)}
 											<span className={styles.stageTitle}>{stage.title}</span>
-											<span className={styles.stageBudget}>{formatBudget(stage.budget)}</span>
+											<span className={styles.stageBudget}>
+												{formatBudget(stage.amount ?? stage.budget)}
+											</span>
 										</li>
 									))}
 								</ol>
 							)}
 
-							<p className={styles.note}>
-								Сдача этапов и оплата станут доступны после запуска безопасной сделки.
-							</p>
+							{notStarted && (
+								<p className={styles.note}>
+									Сдача этапов и оплата станут доступны после запуска безопасной сделки.
+								</p>
+							)}
 						</aside>
 					</div>
 				)}

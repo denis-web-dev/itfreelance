@@ -140,12 +140,12 @@
    ============================================================ */
 
 /* ---------- 1920px+: ограничиваем ширину шапки ---------- */
-@media (min-width: 1600px) {
+/* @media (min-width: 1600px) {
 	.headerInner {
 		max-width: 1600px;
 		margin: 0 auto;
 	}
-}
+} */
 
 /* ---------- 1440px ---------- */
 @media (max-width: 1440px) {
@@ -590,7 +590,17 @@
 		width: 22px;
 		font-size: 16px;
 	}
+	.panel {
+		position: fixed;
+		top: 70px;
+		left: 16px;
+		right: 16px;
+		width: auto;
+		max-height: calc(100vh - 90px);
+		border-radius: 16px;
+	}
 }
+
 
 @media (max-width: 375px) {
 	.burger {
@@ -618,30 +628,19 @@
 	.mobileBalanceValue {
 		font-size: 17px;
 	}
-}
-.root button svg {
-	width: var(--btn-icon);
-	height: var(--btn-icon);
-	display: block;
-}
-
-@media (max-width: 600px) {
-	.panel {
-		position: fixed;
-		top: 70px;
-		left: 16px;
-		right: 16px;
-		width: auto;
-		max-height: calc(100vh - 90px);
-		border-radius: 16px;
+	.avatar{
+		display: block;
+		margin: 0 auto;
 	}
-}
-
-@media (max-width: 375px) {
 	.panel {
 		top: 60px;
 		left: 12px;
 		right: 12px;
 		max-height: calc(100vh - 80px);
 	}
+}
+.root button svg {
+	width: var(--btn-icon);
+	height: var(--btn-icon);
+	display: block;
 }

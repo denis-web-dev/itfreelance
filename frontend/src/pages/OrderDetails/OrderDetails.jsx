@@ -4,9 +4,9 @@ import clsx from 'clsx';
 import ProfileHeader from '../../components/Profile/ProfileHeader/ProfileHeader';
 import Button from '../../components/Button/Button';
 import PersonCard from '../../components/PersonCard/PersonCard';
-import CardBg from '../../components/CardBg/CardBg';
-import bgImage from '../../assets/img-header/bg.png';
 import CreateOrderModal from '../../components/CreateOrderModal/CreateOrderModal';
+import FreezeFundsModal from '../../components/FreezeFundsModal/FreezeFundsModal';
+import StatusBadge from '../../components/StatusBadge/StatusBadge';
 import IconLike from '../../assets/icons/icon-like.svg?react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -20,14 +20,8 @@ import {
 	removeFavorite,
 } from '../../services/ordersApi';
 import { formatBudget, formatYears } from '../../utils/format';
+import { getDealBadge } from '../../utils/dealStatus';
 import styles from './OrderDetails.module.css';
-
-const STATUS_LABELS = {
-	OPEN: 'Ожидает исполнителя',
-	IN_PROGRESS: 'В работе',
-	COMPLETED: 'Завершён',
-	CANCELLED: 'Снят с публикации',
-};
 
 const RESPONSE_LABELS = {
 	PENDING: 'Вы откликнулись',
@@ -86,6 +80,9 @@ export default function OrderDetails() {
 	const [actionError, setActionError] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [isEditOpen, setEditOpen] = useState(false);
+	// Окно резерва средств: открывается после выбора исполнителя или из карточки заказа
+	const [freezeOpen, setFreezeOpen] = useState(Boolean(location.state?.freeze));
+	const [freezeStart, setFreezeStart] = useState(location.state?.freezeStep ?? 'intro');
 
 	useEffect(() => {
 		const controller = new AbortController();
@@ -115,6 +112,11 @@ export default function OrderDetails() {
 	const handleBack = () => {
 		if (location.key !== 'default') navigate(-1);
 		else navigate('/orders');
+	};
+
+	const openFreeze = (step) => {
+		setFreezeStart(step);
+		setFreezeOpen(true);
 	};
 
 	const runAction = async (action) => {
@@ -159,10 +161,12 @@ export default function OrderDetails() {
 			setNotice('Отклик отправлен: заказчик получил уведомление');
 		});
 
+	// Выбор исполнителя: дальше заказчик резервирует средства в окне
 	const handleSelect = (responseId) =>
 		runAction(async () => {
-			await selectResponse(id, responseId);
-			navigate(`/messages?order=${id}`);
+			const res = await selectResponse(id, responseId);
+			setOrder(res.data.order);
+			openFreeze('intro');
 		});
 
 	const handleReject = (responseId) => {
@@ -192,7 +196,13 @@ export default function OrderDetails() {
 		}
 	};
 
-	const openChat = () => navigate(`/messages?order=${order.id}`);
+	// Средства зарезервированы: открылся чат, переходим в него
+	const handleFrozen = () => {
+		setFreezeOpen(false);
+		navigate(`/messages?order=${id}`);
+	};
+
+	const openChat = () => navigate(`/messages?order=${id}`);
 
 	if (loading || error || !order) {
 		return (
@@ -200,22 +210,7 @@ export default function OrderDetails() {
 				<ProfileHeader />
 				<main className={styles.shell}>
 					<button type="button" className={styles.back} onClick={handleBack}>
-						<svg
-							width="24"
-							height="24"
-							viewBox="0 0 24 24"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-						>
-							<path
-								d="M11.6154 17L7 12L11.6154 7M7.64103 12H17"
-								strokeWidth="3"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-								stroke="#1A1A1A"
-							/>
-						</svg>
-						Назад
+						← Назад
 					</button>
 					<p className={error ? styles.error : styles.status}>
 						{loading ? 'Загрузка...' : error || 'Заказ не найден'}
@@ -233,6 +228,8 @@ export default function OrderDetails() {
 	const canDelete = isOwner && (isOpen || order.status === 'CANCELLED');
 	const responses = order.responses ?? [];
 	const myResponse = order.myResponse ?? null;
+	const dealStatus = order.deal?.status;
+	const chatOpen = dealStatus === 'FUNDED' || dealStatus === 'ACTIVE';
 	const customerExperience =
 		order.customer.marketYears != null ? formatYears(order.customer.marketYears) : null;
 
@@ -266,7 +263,7 @@ export default function OrderDetails() {
 			{isFreelancer && (
 				<>
 					{myResponse ? (
-						<Button variant="primary" disabled>
+						<Button variant="secondary" disabled>
 							{RESPONSE_LABELS[myResponse.status]}
 						</Button>
 					) : (
@@ -276,7 +273,7 @@ export default function OrderDetails() {
 							</Button>
 						)
 					)}
-					{myResponse?.status === 'SELECTED' && (
+					{myResponse?.status === 'SELECTED' && chatOpen && (
 						<Button variant="primary" onClick={openChat}>
 							Перейти в сообщения
 						</Button>
@@ -297,173 +294,172 @@ export default function OrderDetails() {
 
 	return (
 		<div className={styles.page}>
-			<div className="container">
-				<CardBg imageSrc={bgImage} className="fullWidthBlock">
-					<ProfileHeader />
+			<ProfileHeader />
 
-					<main className={styles.shell}>
-						<button type="button" className={styles.back} onClick={handleBack}>
-							<svg
-								width="24"
-								height="24"
-								viewBox="0 0 24 24"
-								fill="none"
-								xmlns="http://www.w3.org/2000/svg"
-							>
-								<path
-									d="M11.6154 17L7 12L11.6154 7M7.64103 12H17"
-									strokeWidth="3"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									stroke="#1A1A1A"
-								/>
-							</svg>
-							Назад
-						</button>
+			<main className={styles.shell}>
+				<button type="button" className={styles.back} onClick={handleBack}>
+					← Назад
+				</button>
 
-						{notice && (
-							<p className={styles.notice} role="status">
-								{notice}
-							</p>
-						)}
-						{actionError && (
-							<p className={styles.error} role="alert">
-								{actionError}
-							</p>
-						)}
+				{notice && (
+					<p className={styles.notice} role="status">
+						{notice}
+					</p>
+				)}
+				{actionError && (
+					<p className={styles.error} role="alert">
+						{actionError}
+					</p>
+				)}
 
-						<div className={styles.layout}>
-							<article className={styles.card}>
-								<div className={styles.cardHead}>
-									<span className={styles.date}>{formatFullDate(order.createdAt)}</span>
-									<span className={styles.statusLabel}>{STATUS_LABELS[order.status]}</span>
-									{renderActions(styles.actionsTop)}
-								</div>
-
-								<h1 className={styles.title}>{order.title}</h1>
-
-								<div className={styles.facts}>
-									<div>
-										<Fact
-											label="Бюджет"
-											value={order.budget == null ? 'Не указан' : formatBudget(order.budget)}
-										/>
-										{order.deadline && (
-											<Fact label="Дедлайн заказа" value={formatDeadline(order.deadline)} />
-										)}
-									</div>
-									{order.tools.length > 0 && (
-										<div>
-											<Fact label="Инструменты" value={order.tools.join(' • ')} />
-										</div>
-									)}
-								</div>
-
-								{order.stages?.length > 0 && (
-									<ul className={styles.stages}>
-										{order.stages.map((stage) => (
-											<li key={stage.position} className={styles.stage}>
-												<span className={styles.stageNumber}>Этап {stage.position}</span>
-												<span className={styles.stageTitle}>{stage.title}</span>
-												<span className={styles.stageBudget}>{formatBudget(stage.budget)}</span>
-											</li>
-										))}
-									</ul>
-								)}
-
-								{order.description && (
-									<section>
-										<h2 className={styles.sectionTitle}>Задачи проекта</h2>
-										<p className={styles.description}>{order.description}</p>
-									</section>
-								)}
-
-								{renderActions(styles.actionsBottom)}
-							</article>
-
-							<aside className={styles.side}>
-								{isOwner ? (
-									<section className={clsx(styles.panel, styles.panelAccent)}>
-										<p className={styles.panelLabel}>
-											{responses.length > 0 ? 'Выбрать исполнителя' : 'Статистика'}
-										</p>
-										<div className={styles.stats}>
-											<Stat icon={ICONS.check} value={order.stats.responses} label="Откликнулось" />
-											<Stat icon={ICONS.eye} value={order.stats.views} label="Просмотров" />
-											<Stat icon={ICONS.heart} value={order.stats.favorites} label="В избранном" />
-										</div>
-
-										{responses.length > 0 && (
-											<div className={styles.people}>
-												{responses.map((item) => (
-													<PersonCard
-														key={item.id}
-														person={item.freelancer}
-														experience={item.freelancer.experience}
-														to={`/users/${item.freelancer.id}?order=${order.id}`}
-													>
-														{item.status === 'SELECTED' ? (
-															<>
-																<span className={styles.selected}>Выбран исполнителем</span>
-																<Button variant="primary" onClick={openChat}>
-																	Перейти в сообщения
-																</Button>
-															</>
-														) : (
-															isOpen && (
-																<>
-																	<Button
-																		variant="primary"
-																		onClick={() => handleSelect(item.id)}
-																		disabled={busy}
-																	>
-																		Выбрать исполнителем
-																	</Button>
-																	<button
-																		type="button"
-																		className={styles.rejectBtn}
-																		onClick={() => handleReject(item.id)}
-																		disabled={busy}
-																		aria-label="Отклонить отклик"
-																	>
-																		×
-																	</button>
-																</>
-															)
-														)}
-													</PersonCard>
-												))}
-											</div>
-										)}
-									</section>
-								) : (
-									<section className={styles.panel}>
-										<p className={styles.panelLabel}>Заказчик</p>
-										<PersonCard
-											person={order.customer}
-											experience={customerExperience}
-											to={`/users/${order.customer.id}`}
-										>
-											<Button
-												variant="secondary"
-												onClick={() => navigate(`/users/${order.customer.id}`)}
-											>
-												Посмотреть профиль
-											</Button>
-										</PersonCard>
-									</section>
-								)}
-							</aside>
+				<div className={styles.layout}>
+					<article className={styles.card}>
+						<div className={styles.cardHead}>
+							<span className={styles.date}>{formatFullDate(order.createdAt)}</span>
+							<StatusBadge
+								badge={getDealBadge({ order, role: isOwner ? 'CUSTOMER' : 'FREELANCER' })}
+							/>
+							{renderActions(styles.actionsTop)}
 						</div>
-					</main>
-				</CardBg>
-			</div>
+
+						<h1 className={styles.title}>{order.title}</h1>
+
+						<div className={styles.facts}>
+							<div>
+								<Fact
+									label="Бюджет"
+									value={order.budget == null ? 'Не указан' : formatBudget(order.budget)}
+								/>
+								{order.deadline && (
+									<Fact label="Дедлайн заказа" value={formatDeadline(order.deadline)} />
+								)}
+							</div>
+							{order.tools.length > 0 && (
+								<div>
+									<Fact label="Инструменты" value={order.tools.join(' • ')} />
+								</div>
+							)}
+						</div>
+
+						{order.stages?.length > 0 && (
+							<ul className={styles.stages}>
+								{order.stages.map((stage) => (
+									<li key={stage.position} className={styles.stage}>
+										<span className={styles.stageNumber}>Этап {stage.position}</span>
+										<span className={styles.stageTitle}>{stage.title}</span>
+										<span className={styles.stageBudget}>{formatBudget(stage.budget)}</span>
+									</li>
+								))}
+							</ul>
+						)}
+
+						{order.description && (
+							<section>
+								<h2 className={styles.sectionTitle}>Задачи проекта</h2>
+								<p className={styles.description}>{order.description}</p>
+							</section>
+						)}
+
+						{renderActions(styles.actionsBottom)}
+					</article>
+
+					<aside className={styles.side}>
+						{isOwner ? (
+							<section className={clsx(styles.panel, styles.panelAccent)}>
+								<p className={styles.panelLabel}>
+									{responses.length > 0 ? 'Выбрать исполнителя' : 'Статистика'}
+								</p>
+								<div className={styles.stats}>
+									<Stat icon={ICONS.check} value={order.stats.responses} label="Откликнулось" />
+									<Stat icon={ICONS.eye} value={order.stats.views} label="Просмотров" />
+									<Stat icon={ICONS.heart} value={order.stats.favorites} label="В избранном" />
+								</div>
+
+								{responses.length > 0 && (
+									<div className={styles.people}>
+										{responses.map((item) => (
+											<PersonCard
+												key={item.id}
+												person={item.freelancer}
+												experience={item.freelancer.experience}
+												to={`/users/${item.freelancer.id}?order=${order.id}`}
+											>
+												{item.status === 'SELECTED' ? (
+													<>
+														<span className={styles.selected}>Выбран исполнителем</span>
+														{dealStatus === 'AWAITING_FUNDS' && (
+															<Button variant="primary" onClick={() => openFreeze('pay')}>
+																Заморозить средства
+															</Button>
+														)}
+														{chatOpen && (
+															<Button variant="primary" onClick={openChat}>
+																Перейти в сообщения
+															</Button>
+														)}
+													</>
+												) : (
+													isOpen && (
+														<>
+															<Button
+																variant="primary"
+																onClick={() => handleSelect(item.id)}
+																disabled={busy}
+															>
+																Выбрать исполнителем
+															</Button>
+															<button
+																type="button"
+																className={styles.rejectBtn}
+																onClick={() => handleReject(item.id)}
+																disabled={busy}
+																aria-label="Отклонить отклик"
+															>
+																×
+															</button>
+														</>
+													)
+												)}
+											</PersonCard>
+										))}
+									</div>
+								)}
+							</section>
+						) : (
+							<section className={styles.panel}>
+								<p className={styles.panelLabel}>Заказчик</p>
+								<PersonCard
+									person={order.customer}
+									experience={customerExperience}
+									to={`/users/${order.customer.id}`}
+								>
+									<Button
+										variant="secondary"
+										onClick={() => navigate(`/users/${order.customer.id}`)}
+									>
+										Посмотреть профиль
+									</Button>
+								</PersonCard>
+							</section>
+						)}
+					</aside>
+				</div>
+			</main>
 
 			{isEditOpen && (
 				<CreateOrderModal
 					orderId={order.id}
 					onClose={() => setEditOpen(false)}
 					onUpdated={handleUpdated}
+				/>
+			)}
+
+			{freezeOpen && (
+				<FreezeFundsModal
+					orderId={id}
+					startAt={freezeStart}
+					onClose={() => setFreezeOpen(false)}
+					onFrozen={handleFrozen}
 				/>
 			)}
 		</div>

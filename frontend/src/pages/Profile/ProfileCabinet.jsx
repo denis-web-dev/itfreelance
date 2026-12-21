@@ -86,7 +86,7 @@ export default function ProfileCabinet() {
 	const handleSelect = () =>
 		runOfferAction(async () => {
 			await selectResponse(offer.orderId, offer.responseId);
-			navigate(`/messages?order=${offer.orderId}`);
+			navigate(`/orders/${offer.orderId}`, { state: { freeze: true } });
 		});
 
 	const handleReject = () => {

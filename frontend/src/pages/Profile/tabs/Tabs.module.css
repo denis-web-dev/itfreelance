@@ -92,9 +92,36 @@
 	gap: 20px;
 }
 
+.dealsLayout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 380px;
+	gap: 24px;
+	align-items: start;
+}
+
+.dealsMain {
+	min-width: 0;
+}
+
+.dealsSide {
+	position: sticky;
+	top: 24px;
+}
+
 .error {
 	font-family: var(--font-secondery);
 	color: #cc4422;
+}
+
+@media (max-width: 1000px) {
+	.dealsLayout {
+		grid-template-columns: 1fr;
+	}
+
+	.dealsSide {
+		position: static;
+		order: -1;
+	}
 }
 
 @media (max-width: 900px) {

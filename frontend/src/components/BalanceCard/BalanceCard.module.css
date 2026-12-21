@@ -1,0 +1,91 @@
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 24px;
+	border-radius: 24px;
+	background: #ffcb30;
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.title {
+	font-family: var(--font-primary);
+	font-size: 22px;
+	font-weight: 400;
+}
+
+.demo {
+	padding: 4px 12px;
+	border-radius: 100px;
+	background: #1a1a1a;
+	color: #fff;
+	font-family: var(--font-primary);
+	font-size: 12px;
+}
+
+.amount {
+	font-family: var(--font-primary);
+	font-size: 36px;
+	overflow-wrap: anywhere;
+}
+
+.hint,
+.frozen {
+	font-family: var(--font-secondery);
+	font-size: 14px;
+}
+
+.notice,
+.error {
+	font-family: var(--font-secondery);
+	font-size: 14px;
+}
+
+.error {
+	color: #cc4422;
+}
+
+.form {
+	display: flex;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.input {
+	flex: 1;
+	min-width: 0;
+	height: 48px;
+	padding: 0 18px;
+	border-radius: 100px;
+	background: #fff;
+	font-family: var(--font-secondery);
+	font-size: 16px;
+}
+
+.apply,
+.button {
+	height: 48px;
+	padding: 0 22px;
+	border-radius: 100px;
+	background: #dedede;
+	font-family: var(--font-primary);
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.button {
+	margin-top: 8px;
+	width: 100%;
+}
+
+.apply:hover:not(:disabled),
+.button:hover {
+	background: #1a1a1a;
+	color: #fff;
+}

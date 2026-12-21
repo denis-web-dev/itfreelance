@@ -1,0 +1,23 @@
+.badge {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	font-family: var(--font-primary);
+	font-size: 16px;
+	color: #1a1a1a;
+}
+
+.icon {
+	flex: none;
+	width: 24px;
+	height: 24px;
+}
+
+.urgent {
+	color: #cc4422;
+}
+
+.total {
+	color: #b0b0b0;
+}

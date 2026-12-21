@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { getMessages, sendMessage, markConversationRead } from '../../services/conversationsApi';
+import { startDeal } from '../../services/ordersApi';
 import { formatNumber } from '../../utils/format';
 import defaultAvatar from '../../assets/img-header/avatarBG.png';
 import styles from './ChatWindow.module.css';
@@ -31,10 +32,15 @@ const withLabels = (message) => ({
 // "2026-10-15" -> "15.10.2026"
 const formatDeadline = (iso) => iso.split('-').reverse().join('.');
 
-export default function ChatWindow({ conversation }) {
-	const { id, role, partner, order } = conversation;
+/**
+ * Переписка. onChanged: вызывается после действий, меняющих сделку (например, запуск),
+ * чтобы страница заново загрузила данные чата
+ */
+export default function ChatWindow({ conversation, onChanged }) {
+	const { id, role, partner, order, deal } = conversation;
 	const isCustomer = role === 'CUSTOMER';
 	const isClosed = order.status !== 'IN_PROGRESS';
+	const canStartDeal = !isCustomer && deal?.status === 'FUNDED';
 
 	const [messages, setMessages] = useState([]);
 	const [loaded, setLoaded] = useState(false);
@@ -43,6 +49,8 @@ export default function ChatWindow({ conversation }) {
 	const [sending, setSending] = useState(false);
 	const [sendError, setSendError] = useState('');
 	const [pinnedVisible, setPinnedVisible] = useState(true);
+	const [starting, setStarting] = useState(false);
+	const [startError, setStartError] = useState('');
 	const listRef = useRef(null);
 
 	// Загрузка и обновление раз в несколько секунд, пока открыт чат
@@ -111,6 +119,31 @@ export default function ChatWindow({ conversation }) {
 		}
 	};
 
+	const handleStart = async () => {
+		if (starting) return;
+		setStarting(true);
+		setStartError('');
+		try {
+			await startDeal(order.id);
+			onChanged?.();
+		} catch (err) {
+			setStartError(err.message || 'Не удалось запустить сделку');
+		} finally {
+			setStarting(false);
+		}
+	};
+
+	// Текст приветственной карточки зависит от роли и состояния сделки
+	const title = isCustomer ? 'Вы выбрали исполнителя' : 'Заказчик выбрал вас исполнителем!';
+	let note = null;
+	if (deal?.status === 'FUNDED') {
+		note = isCustomer
+			? 'Ожидание запуска безопасной сделки со стороны исполнителя.'
+			: 'Чтобы начать работу, запустите безопасную сделку. Деньги зарезервированы до завершения проекта.';
+	} else if (!deal) {
+		note = 'Здесь можно обсудить детали проекта.';
+	}
+
 	return (
 		<section className={styles.chat}>
 			<header className={styles.head}>
@@ -139,9 +172,7 @@ export default function ChatWindow({ conversation }) {
 
 			<ul className={styles.list} ref={listRef} aria-live="polite">
 				<li className={styles.system}>
-					<p className={styles.systemTitle}>
-						{isCustomer ? 'Вы выбрали исполнителя' : 'Заказчик выбрал вас исполнителем!'}
-					</p>
+					<p className={styles.systemTitle}>{title}</p>
 					<dl className={styles.facts}>
 						<div className={styles.fact}>
 							<dt>Проект</dt>
@@ -158,10 +189,22 @@ export default function ChatWindow({ conversation }) {
 							</div>
 						)}
 					</dl>
-					<p className={styles.systemNote}>
-						Здесь можно обсудить детали проекта. Безопасная сделка и оплата этапов будут доступны
-						позже.
-					</p>
+					{note && <p className={styles.systemNote}>{note}</p>}
+					{canStartDeal && (
+						<button
+							type="button"
+							className={styles.startBtn}
+							onClick={handleStart}
+							disabled={starting}
+						>
+							{starting ? 'Запускаем...' : 'Начать безопасную сделку'}
+						</button>
+					)}
+					{startError && (
+						<p className={styles.error} role="alert">
+							{startError}
+						</p>
+					)}
 				</li>
 
 				{!loaded && !loadError && <li className={styles.status}>Загрузка...</li>}
@@ -174,19 +217,28 @@ export default function ChatWindow({ conversation }) {
 					return (
 						<Fragment key={message.id}>
 							{newDay && <li className={styles.day}>{message.day}</li>}
-							<li className={clsx(styles.row, mine ? styles.mine : styles.theirs)}>
-								<img
-									className={styles.avatar}
-									src={mine ? defaultAvatar : partner.avatarUrl || defaultAvatar}
-									alt=""
-								/>
-								<div className={styles.bubble}>
-									<p className={styles.text}>{message.text}</p>
+							{message.kind === 'SYSTEM' ? (
+								<li className={styles.systemMessage}>
+									<p className={styles.systemMessageText}>{message.text}</p>
 									<time className={styles.time} dateTime={message.createdAt}>
 										{message.time}
 									</time>
-								</div>
-							</li>
+								</li>
+							) : (
+								<li className={clsx(styles.row, mine ? styles.mine : styles.theirs)}>
+									<img
+										className={styles.avatar}
+										src={mine ? defaultAvatar : partner.avatarUrl || defaultAvatar}
+										alt=""
+									/>
+									<div className={styles.bubble}>
+										<p className={styles.text}>{message.text}</p>
+										<time className={styles.time} dateTime={message.createdAt}>
+											{message.time}
+										</time>
+									</div>
+								</li>
+							)}
 						</Fragment>
 					);
 				})}
