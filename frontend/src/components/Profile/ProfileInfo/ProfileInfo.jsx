@@ -99,13 +99,6 @@ export default function ProfileInfo({
 									error={errors.sphere}
 									inputSize="profile"
 								/>
-								{/* <div className={styles.exampleText}>
-									Например: <span className={styles.exampleTextSpan}>Frontend Developer{'  '}</span>
-									<span className={styles.exampleTextSpan}>UX/UI дизайнер{'  '}</span>
-									<span className={styles.exampleTextSpan}>SEO </span>
-									<span className={styles.exampleTextSpan}>QA-инженер </span>
-									<span className={styles.exampleTextSpan}>Графический дизайнер{'  '}</span>
-								</div> */}
 							</div>
 						</div>
 
@@ -155,15 +148,6 @@ export default function ProfileInfo({
 						</div>
 					</div>
 				</form>
-				{/* <div className={styles.profileBtn}>
-            <Button
-              type="submit"
-              variant="primary"
-              className={styles.saveButton}
-            >
-              Сохранить изменения
-            </Button>
-          </div> */}
 			</div>
 		</div>
 	);

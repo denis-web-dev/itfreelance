@@ -38,6 +38,10 @@ model User {
   orderResponses   OrderResponse[]
   orderViews       OrderView[]
   notifications    Notification[]
+  dealsAsCustomer    Deal[]              @relation("DealCustomer")
+  dealsAsFreelancer  Deal[]              @relation("DealFreelancer")
+  wallet             Wallet?
+  walletTransactions WalletTransaction[]
   conversationsAsCustomer   Conversation[] @relation("ConversationCustomer")
   conversationsAsFreelancer Conversation[] @relation("ConversationFreelancer")
   messages                  Message[]
@@ -112,6 +116,7 @@ model Order {
   views         OrderView[]
   notifications Notification[]
   conversation  Conversation?
+  deal          Deal?
 
   toolsSearch String @default("") // инструменты в нижнем регистре, для поиска
   toolsKeys String[] @default([]) // нормализованные ключи инструментов: Node.js = NodeJS = node js
@@ -201,6 +206,7 @@ enum NotificationType {
   ORDER_RESPONSE // на ваш заказ откликнулся исполнитель
   EXECUTOR_SELECTED // вас выбрали исполнителем
   RESPONSE_REJECTED // ваш отклик отклонён
+  DEAL_STARTED // исполнитель запустил безопасную сделку
 }
 
 // Уведомления (колокольчик в шапке)
@@ -247,6 +253,7 @@ model Message {
   senderId       String
   sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
   text           String       @db.VarChar(2000)
+  kind           MessageKind  @default(TEXT) // TEXT: обычное, SYSTEM: служебное сообщение о сделке
   createdAt      DateTime     @default(now())
   readAt         DateTime? // когда прочитал получатель
 
@@ -266,4 +273,92 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+enum MessageKind {
+  TEXT
+  SYSTEM
+}
+
+enum DealStatus {
+  AWAITING_FUNDS // исполнитель выбран, заказчик ещё не зарезервировал средства
+  FUNDED // средства в резерве, ждём запуска исполнителем
+  ACTIVE // сделка идёт
+  COMPLETED
+  CANCELLED
+}
+
+enum StageStatus {
+  WAITING
+  IN_PROGRESS
+  IN_REVIEW
+  REVISION
+  ACCEPTED
+}
+
+enum WalletTransactionType {
+  TOPUP
+  FREEZE
+  RELEASE
+  REFUND
+}
+
+// Безопасная сделка по заказу (в демо-режиме деньги условные)
+model Deal {
+  id           String      @id @default(cuid())
+  orderId      String      @unique
+  order        Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerId   String
+  customer     User        @relation("DealCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  freelancerId String
+  freelancer   User        @relation("DealFreelancer", fields: [freelancerId], references: [id], onDelete: Cascade)
+  status       DealStatus  @default(AWAITING_FUNDS)
+  amount       Int // сумма сделки, ₽ (сумма этапов)
+  frozenAmount Int         @default(0) // сколько сейчас в резерве
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  stages       DealStage[]
+
+  @@index([customerId, status])
+  @@index([freelancerId, status])
+  @@map("deals")
+}
+
+model DealStage {
+  id       String      @id @default(cuid())
+  dealId   String
+  deal     Deal        @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  position Int
+  title    String      @db.VarChar(100)
+  amount   Int
+  status   StageStatus @default(WAITING)
+
+  @@unique([dealId, position])
+  @@map("deal_stages")
+}
+
+model Wallet {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance   Int      @default(0) // ₽; в демо-режиме условные деньги
+  updatedAt DateTime @updatedAt
+
+  @@map("wallets")
+}
+
+// Журнал всех движений денег
+model WalletTransaction {
+  id           String                @id @default(cuid())
+  userId       String
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         WalletTransactionType
+  amount       Int
+  balanceAfter Int
+  dealId       String?
+  createdAt    DateTime              @default(now())
+
+  @@index([userId, createdAt])
+  @@map("wallet_transactions")
 }

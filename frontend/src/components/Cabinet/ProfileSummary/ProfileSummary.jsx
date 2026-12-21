@@ -7,9 +7,9 @@ import IconVk from '../../../assets/icons/icon-vk.svg?react';
 import { formatPhone } from '../../../utils/format';
 import styles from './ProfileSummary.module.css';
 
-function Field({ label, children }) {
+function Field({ label, children, divider = false }) {
 	return (
-		<div>
+		<div className={divider ? styles.withDivider : undefined}>
 			<dt className={styles.label}>{label}</dt>
 			<dd className={styles.value}>
 				{children || <span className={styles.empty}>Не указано</span>}
@@ -57,28 +57,31 @@ export default function ProfileSummary({
 		<section className={styles.summary}>
 			<div className={styles.head}>
 				<h1 className={styles.title}>{title}</h1>
-				<div className={styles.rating}>
-					{rating == null ? (
-						<span className={styles.noRating}>Пока нет оценок</span>
-					) : (
-						<>
-							<RatingStars value={rating} size={30} className={styles.stars} />
-							<span className={styles.ratingValue}>
-								{rating.toFixed(1)}
-								<span className={styles.ratingMax}>/5</span>
-							</span>
-						</>
-					)}
-				</div>
 			</div>
-
+			<div className={styles.rating}>
+				{rating == null ? (
+					<span className={styles.noRating}>Пока нет оценок</span>
+				) : (
+					<>
+						<RatingStars value={rating} size={30} className={styles.stars} />
+						<span className={styles.ratingValue}>
+							{rating.toFixed(1)}
+							<span className={styles.ratingMax}>/5</span>
+						</span>
+					</>
+				)}
+			</div>
 			<div className={styles.body}>
 				<img className={styles.avatar} src={defaultAvatar} alt="" />
 
 				<dl className={styles.fields}>
-					<Field label="Сфера деятельности">{profile?.sphere}</Field>
+					<Field label="Сфера деятельности" divider>
+						{profile?.sphere}
+					</Field>
 					<Field label="Регион">{profile?.region}</Field>
-					<Field label="Опыт работы">{experience}</Field>
+					<Field label="Опыт работы" divider>
+						{experience}
+					</Field>
 					{isFreelancer ? (
 						<Field label="Ставка руб/час">
 							{profile?.rate != null ? formatNumber(profile.rate) : ''}
@@ -96,7 +99,7 @@ export default function ProfileSummary({
 							profile?.site
 						)}
 					</Field>
-					<Field label="Телефон">
+					<Field label="Телефон" divider>
 						{contactsHidden ? hiddenNote : profile?.phone ? formatPhone(profile.phone) : ''}
 					</Field>
 					<div>

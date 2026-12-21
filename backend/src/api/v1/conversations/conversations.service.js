@@ -27,7 +27,14 @@ const toPartner = ({ id, profile }) => ({
 	avatarUrl: profile?.avatarUrl ?? null,
 });
 
-const messageSelect = { id: true, senderId: true, text: true, createdAt: true, readAt: true };
+const messageSelect = {
+	id: true,
+	senderId: true,
+	kind: true,
+	text: true,
+	createdAt: true,
+	readAt: true,
+};
 
 const hiddenFieldFor = (conversation, userId) =>
 	conversation.customerId === userId ? 'customerHiddenAt' : 'freelancerHiddenAt';
@@ -125,6 +132,18 @@ export const getConversation = async (userId, conversationId) => {
 						select: { position: true, title: true, budget: true },
 						orderBy: { position: 'asc' },
 					},
+					deal: {
+						select: {
+							id: true,
+							status: true,
+							amount: true,
+							frozenAmount: true,
+							stages: {
+								select: { position: true, title: true, amount: true, status: true },
+								orderBy: { position: 'asc' },
+							},
+						},
+					},
 				},
 			},
 		},
@@ -132,12 +151,13 @@ export const getConversation = async (userId, conversationId) => {
 	if (!row) throw ApiError.notFound('Чат не найден');
 
 	const isCustomer = row.customerId === userId;
-	const { deadline, ...order } = row.order;
+	const { deadline, deal, ...order } = row.order;
 	return {
 		id: row.id,
 		role: isCustomer ? 'CUSTOMER' : 'FREELANCER',
 		partner: toPartner(isCustomer ? row.freelancer : row.customer),
 		order: { ...order, deadline: deadline ? deadline.toISOString().slice(0, 10) : null },
+		deal: deal ?? null,
 	};
 };
 

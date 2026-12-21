@@ -33,6 +33,12 @@ const orderSelectFor = (userId) => ({
 	updatedAt: true,
 	customer: customerSelect,
 	favorites: { where: { userId }, select: { userId: true } },
+	deal: {
+		select: {
+			status: true,
+			stages: { select: { position: true, status: true }, orderBy: { position: 'asc' } },
+		},
+	},
 });
 
 // В списке полное описание не отдаём: оно длинное и в карточке не нужно
@@ -53,10 +59,22 @@ const pick = (source, keys) =>
 		keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]),
 	);
 
-const toDto = ({ customer, favorites, deadline, _count, executor, ...order }) => ({
+// Кратко о сделке для карточек и статусов: общий статус и текущий этап
+const toDealSummary = (deal) => {
+	if (!deal) return null;
+	const current = deal.stages.find((stage) => stage.status !== 'ACCEPTED') ?? null;
+	return {
+		status: deal.status,
+		stagesTotal: deal.stages.length,
+		currentStage: current ? { position: current.position, status: current.status } : null,
+	};
+};
+
+const toDto = ({ customer, favorites, deadline, _count, executor, deal, ...order }) => ({
 	...order,
 	deadline: deadline ? deadline.toISOString().slice(0, 10) : null,
 	isFavorite: (favorites?.length ?? 0) > 0,
+	deal: toDealSummary(deal),
 	// Сколько откликов ждут решения: есть только в списке «мои заказы»
 	...(_count ? { responsesCount: _count.responses } : {}),
 	// Выбранный исполнитель: есть только в списке «мои заказы» (null, пока не выбран)
@@ -423,7 +441,8 @@ export const respondToOrder = async (freelancerId, orderId) => {
 	return getOrder(orderId, { id: freelancerId, role: 'FREELANCER' });
 };
 
-// Заказчик выбирает исполнителя: заказ переходит в работу, остальные отклики отклоняются
+// Заказчик выбирает исполнителя: заказ уходит в работу, создаётся сделка в ожидании средств,
+// остальные отклики отклоняются. Чат и «Вы выбраны» появятся, когда заказчик зарезервирует деньги
 export const selectResponse = async (customerId, orderId, responseId) => {
 	const order = await findOwnedOrder(orderId, customerId);
 
@@ -435,6 +454,21 @@ export const selectResponse = async (customerId, orderId, responseId) => {
 		});
 		if (!response) throw ApiError.notFound('Отклик не найден');
 		if (response.status === 'REJECTED') throw ApiError.conflict('Этот отклик уже отклонён');
+
+		// Для безопасной сделки нужна сумма: бюджет заказа (у заказа с этапами это сумма этапов)
+		const details = await tx.order.findUnique({
+			where: { id: orderId },
+			select: {
+				budget: true,
+				stages: {
+					select: { position: true, title: true, budget: true },
+					orderBy: { position: 'asc' },
+				},
+			},
+		});
+		if (details.budget == null) {
+			throw ApiError.conflict('Укажите бюджет заказа, чтобы назначить исполнителя');
+		}
 
 		// Условие status: 'OPEN' в запросе защищает от гонки: два выбора разом не пройдут оба
 		const { count } = await tx.order.updateMany({
@@ -468,26 +502,30 @@ export const selectResponse = async (customerId, orderId, responseId) => {
 			});
 		}
 
-		await tx.notification.create({
-			data: {
-				userId: response.freelancerId,
-				type: 'EXECUTOR_SELECTED',
-				title: 'Вы выбраны исполнителем!',
-				body: order.title,
-				orderId,
-			},
-		});
+		// Этапы сделки берём из заказа, а без этапов один этап «Проект» на весь бюджет
+		const stages =
+			details.stages.length > 0
+				? details.stages.map((item) => ({
+						position: item.position,
+						title: item.title,
+						amount: item.budget,
+					}))
+				: [{ position: 1, title: 'Проект', amount: details.budget }];
 
-		// Чат появляется вместе с выбором исполнителя: один чат на заказ
-		await tx.conversation.create({
-			data: { orderId, customerId, freelancerId: response.freelancerId },
+		await tx.deal.create({
+			data: {
+				orderId,
+				customerId,
+				freelancerId: response.freelancerId,
+				amount: details.budget,
+				stages: { create: stages },
+			},
 		});
 	});
 
 	return getOrder(orderId, { id: customerId });
 };
 
-// Заказчик отклоняет отклик (крестик)
 // Заказчик отклоняет отклик (крестик)
 export const rejectResponse = async (customerId, orderId, responseId) => {
 	const order = await findOwnedOrder(orderId, customerId);
@@ -547,9 +585,13 @@ const findOrdersPage = async (where, userId, { page, limit }) => {
 	return { items: items.map(toDto), total, page, limit, pages: Math.ceil(total / limit) };
 };
 
-// «Сделки» исполнителя: заказы, где выбрали меня
+// «Сделки» исполнителя: заказы, где выбрали меня и заказчик уже зарезервировал средства
 export const listAssignedOrders = async (freelancerId, { status, page, limit }) => {
-	const where = { executorId: freelancerId };
+	const where = {
+		executorId: freelancerId,
+		// Пока средства не зарезервированы, исполнитель о выборе не знает
+		NOT: { deal: { is: { status: 'AWAITING_FUNDS' } } },
+	};
 	if (status?.length) where.status = { in: status };
 	return findOrdersPage(where, freelancerId, { page, limit });
 };

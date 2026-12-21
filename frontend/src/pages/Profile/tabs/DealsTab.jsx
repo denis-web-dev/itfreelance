@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import clsx from 'clsx';
 import Button from '../../../components/Button/Button';
+import BalanceCard from '../../../components/BalanceCard/BalanceCard';
 import CreateOrderModal from '../../../components/CreateOrderModal/CreateOrderModal';
 import OrderCard from '../../../components/OrderCard/OrderCard';
 import Pagination from '../../../components/Pagination/Pagination';
@@ -58,7 +59,7 @@ export default function DealsTab() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState('');
 	const [isCreateOpen, setCreateOpen] = useState(false);
-	// Сообщение может прийти со страницы заказа (после удаления или выбора исполнителя)
+	// Сообщение может прийти со страницы заказа (после удаления и других действий)
 	const [notice, setNotice] = useState(location.state?.notice ?? '');
 
 	useEffect(() => {
@@ -129,31 +130,42 @@ export default function DealsTab() {
 				</p>
 			)}
 
-			{loading && <p className={styles.empty}>Загрузка...</p>}
-			{error && (
-				<p className={styles.error} role="alert">
-					{error}
-				</p>
-			)}
-			{!loading && !error && list.items.length === 0 && (
-				<p className={styles.empty}>Здесь пока ничего нет</p>
-			)}
-			{!loading && !error && list.items.length > 0 && (
-				<div className={styles.orders}>
-					{list.items.map((order) => (
-						<OrderCard
-							key={order.id}
-							order={order}
-							isOwn={isCustomer}
-							isAssigned={!isCustomer}
-							statusLabel={!isCustomer && activeId === 'rejected' ? 'Отклонён' : undefined}
-							onDetails={(id) => navigate(`/orders/${id}`)}
-							onOpenChat={(id) => navigate(`/messages?order=${id}`)}
-						/>
-					))}
+			<div className={styles.dealsLayout}>
+				<div className={styles.dealsMain}>
+					{loading && <p className={styles.empty}>Загрузка...</p>}
+					{error && (
+						<p className={styles.error} role="alert">
+							{error}
+						</p>
+					)}
+					{!loading && !error && list.items.length === 0 && (
+						<p className={styles.empty}>Здесь пока ничего нет</p>
+					)}
+					{!loading && !error && list.items.length > 0 && (
+						<div className={styles.orders}>
+							{list.items.map((order) => (
+								<OrderCard
+									key={order.id}
+									order={order}
+									isOwn={isCustomer}
+									isAssigned={!isCustomer}
+									rejected={!isCustomer && activeId === 'rejected'}
+									onDetails={(id) => navigate(`/orders/${id}`)}
+									onOpenChat={(id) => navigate(`/messages?order=${id}`)}
+									onFreeze={(id) =>
+										navigate(`/orders/${id}`, { state: { freeze: true, freezeStep: 'pay' } })
+									}
+								/>
+							))}
+						</div>
+					)}
+					{!loading && !error && <Pagination page={page} pages={list.pages} onChange={setPage} />}
 				</div>
-			)}
-			{!loading && !error && <Pagination page={page} pages={list.pages} onChange={setPage} />}
+
+				<div className={styles.dealsSide}>
+					<BalanceCard role={user.role} />
+				</div>
+			</div>
 
 			{isCreateOpen && (
 				<CreateOrderModal onClose={() => setCreateOpen(false)} onCreated={handleCreated} />

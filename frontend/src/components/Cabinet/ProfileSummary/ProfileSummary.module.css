@@ -117,6 +117,7 @@ transition: fill 0.2s;
 	margin-top: 16px;
 }
 
+
 @media (max-width: 900px) {
 	.body,
 	.fields {
@@ -127,4 +128,34 @@ transition: fill 0.2s;
 		width: 160px;
 		height: 160px;
 	}
+}
+@media (max-width: 375px) {
+	.summary {
+	padding: 16px 12px;
+}
+.body {
+	gap: 24px;
+	margin-top: 24px;
+}
+	.avatar {
+		display: block;
+		margin: 0 auto;
+	}
+
+	.value {
+	font-size: 14px;
+}
+.withDivider {
+  border-bottom: 1px solid #e5e5e5;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+.social{
+	width: var(--btn-size);
+	height: var(--btn-size);
+}
+.social svg {
+	width: 24px;
+	height: 24px;
+}
 }
