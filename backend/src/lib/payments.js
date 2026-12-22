@@ -10,8 +10,13 @@ export const isDemoPayments = () => {
 	return mode === 'demo';
 };
 
-// Комиссия платформы с выплаты исполнителю (применяется в шаге «приёмка этапов»)
-export const platformFeePercent = () => Number(process.env.PLATFORM_FEE_PERCENT ?? 0);
+// Комиссия платформы с выплаты исполнителю: процент от 0 до 50, по умолчанию 0
+export const platformFeePercent = () => {
+	const value = Number(process.env.PLATFORM_FEE_PERCENT ?? 0);
+	return Number.isFinite(value) ? Math.min(Math.max(value, 0), 50) : 0;
+};
+
+export const calcFee = (amount) => Math.floor((amount * platformFeePercent()) / 100);
 
 const ensureWallet = (tx, userId) =>
 	tx.wallet.upsert({ where: { userId }, create: { userId }, update: {} });
@@ -45,4 +50,17 @@ export const freezeFunds = async (tx, { userId, dealId, amount }) => {
 	});
 	if (count === 0) throw ApiError.conflict('Недостаточно средств на балансе');
 	return record(tx, { userId, type: 'FREEZE', amount, dealId });
+};
+// Выплата исполнителю за принятый этап (комиссия уже вычтена)
+export const releaseFunds = async (tx, { userId, dealId, amount }) => {
+	await ensureWallet(tx, userId);
+	await tx.wallet.update({ where: { userId }, data: { balance: { increment: amount } } });
+	return record(tx, { userId, type: 'RELEASE', amount, dealId });
+};
+
+// Возврат неизрасходованного резерва заказчику
+export const refundFunds = async (tx, { userId, dealId, amount }) => {
+	await ensureWallet(tx, userId);
+	await tx.wallet.update({ where: { userId }, data: { balance: { increment: amount } } });
+	return record(tx, { userId, type: 'REFUND', amount, dealId });
 };

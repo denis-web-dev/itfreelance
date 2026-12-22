@@ -2613,3 +2613,363 @@ describe('Безопасная сделка: запуск исполнителе
 });
 // Служебные сообщения о сделке в проверках живой переписки не участвуют
 const humanMessages = (res) => res.body.data.items.filter((item) => item.kind === 'TEXT');
+const stagePost = (token, orderId, position, action, body) => {
+	const req = request(app)
+		.post(`${ORDERS}/${orderId}/deal/stages/${position}/${action}`)
+		.set(authHeader(token));
+	return body ? req.send(body) : req;
+};
+const submitStage = (token, orderId, position, body = {}) =>
+	stagePost(token, orderId, position, 'submit', body);
+const acceptStage = (token, orderId, position) => stagePost(token, orderId, position, 'accept');
+const reviseStage = (token, orderId, position, body = {}) =>
+	stagePost(token, orderId, position, 'revision', body);
+const cancelDealReq = (token, orderId) =>
+	request(app).post(`${ORDERS}/${orderId}/deal/cancel`).set(authHeader(token));
+const unassignReq = (token, orderId) =>
+	request(app).post(`${ORDERS}/${orderId}/deal/unassign`).set(authHeader(token));
+
+// Сделка в работе: два этапа (20 000 и 30 000), средства зарезервированы, исполнитель её запустил
+const activeDeal = async () => {
+	const customer = await createCustomer();
+	const freelancer = await createFreelancer();
+	const order = await insertOrder(customer.id, { title: 'Заказ с этапами', budget: 50000 });
+	await prisma.orderStage.createMany({
+		data: [
+			{ orderId: order.id, position: 1, title: 'Дизайн', budget: 20000 },
+			{ orderId: order.id, position: 2, title: 'Вёрстка', budget: 30000 },
+		],
+	});
+	await respondTo(freelancer.accessToken, order.id);
+	const responseId = await responseIdOf(customer, order.id, freelancer.id);
+	await chooseResponse(customer.accessToken, order.id, responseId);
+	await fundDeal(customer, order.id); // на счёте было 1 000 000, в резерве 50 000
+	await beginDeal(freelancer.accessToken, order.id);
+	return { customer, freelancer, order };
+};
+
+const balanceOf = async (token) => (await walletOf(token)).body.data.balance;
+
+describe('Безопасная сделка: сдача и приёмка этапов', () => {
+	it('сдача: этап на проверке, карточка с комментарием в чате, уведомление заказчику', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+
+		const res = await submitStage(freelancer.accessToken, order.id, 1, {
+			comment: 'Макеты готовы',
+		});
+
+		expect(res.status).toBe(200);
+		expect(res.body.data.deal.stages.map((s) => s.status)).toEqual(['IN_REVIEW', 'WAITING']);
+		const chats = await conversationsOf(customer.accessToken);
+		const thread = await messagesOf(customer.accessToken, chats.body.data.items[0].id);
+		const last = thread.body.data.items.at(-1);
+		expect(last.kind).toBe('SYSTEM');
+		expect(last.text).toContain('Исполнитель сдал Этап 1');
+		expect(last.text).toContain('Макеты готовы');
+		const notices = await notificationsOf(customer.accessToken);
+		expect(notices.body.data.items[0].type).toBe('STAGE_SUBMITTED');
+	});
+
+	it('приёмка: деньги за этап у исполнителя, следующий этап в работе, остаток в резерве', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitStage(freelancer.accessToken, order.id, 1);
+
+		const res = await acceptStage(customer.accessToken, order.id, 1);
+
+		expect(res.status).toBe(200);
+		expect(res.body.data.deal).toMatchObject({ status: 'ACTIVE', frozenAmount: 30000 });
+		expect(res.body.data.deal.stages.map((s) => s.status)).toEqual(['ACCEPTED', 'IN_PROGRESS']);
+		expect(await balanceOf(freelancer.accessToken)).toBe(20000);
+		expect(await balanceOf(customer.accessToken)).toBe(950000);
+		const notices = await notificationsOf(freelancer.accessToken);
+		expect(notices.body.data.items[0].type).toBe('STAGE_ACCEPTED');
+		const ledger = await walletOf(freelancer.accessToken);
+		expect(ledger.body.data.transactions[0]).toMatchObject({ type: 'RELEASE', amount: 20000 });
+	});
+
+	it('последний этап завершает сделку и заказ, все деньги на месте', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitStage(freelancer.accessToken, order.id, 1);
+		await acceptStage(customer.accessToken, order.id, 1);
+		await submitStage(freelancer.accessToken, order.id, 2);
+
+		const res = await acceptStage(customer.accessToken, order.id, 2);
+
+		expect(res.body.data.deal).toMatchObject({ status: 'COMPLETED', frozenAmount: 0 });
+		const saved = await prisma.order.findUnique({ where: { id: order.id } });
+		expect(saved.status).toBe('COMPLETED');
+		const customerBalance = await balanceOf(customer.accessToken);
+		const freelancerBalance = await balanceOf(freelancer.accessToken);
+		expect(freelancerBalance).toBe(50000);
+		// Деньги не появляются и не исчезают: пополнили 1 000 000, всё либо у заказчика, либо у исполнителя
+		expect(customerBalance + freelancerBalance).toBe(1_000_000);
+		const notices = await notificationsOf(freelancer.accessToken);
+		expect(notices.body.data.items[0].type).toBe('DEAL_COMPLETED');
+		const chats = await conversationsOf(customer.accessToken);
+		expect((await sendTo(customer.accessToken, chats.body.data.items[0].id, 'Привет')).status).toBe(
+			409,
+		);
+	});
+
+	it('комиссия платформы вычитается из выплаты и записывается в этап', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		process.env.PLATFORM_FEE_PERCENT = '10';
+
+		try {
+			await submitStage(freelancer.accessToken, order.id, 1);
+			await acceptStage(customer.accessToken, order.id, 1);
+		} finally {
+			delete process.env.PLATFORM_FEE_PERCENT;
+		}
+
+		expect(await balanceOf(freelancer.accessToken)).toBe(18000);
+		const stage = await prisma.dealStage.findFirst({ where: { position: 1 } });
+		expect(stage.feeAmount).toBe(2000);
+	});
+
+	it('доработка: комментарий обязателен, этап возвращается исполнителю и сдаётся снова', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitStage(freelancer.accessToken, order.id, 1);
+
+		const empty = await reviseStage(customer.accessToken, order.id, 1, { comment: '  ' });
+		const res = await reviseStage(customer.accessToken, order.id, 1, {
+			comment: 'Поправьте шрифты',
+		});
+		const again = await submitStage(freelancer.accessToken, order.id, 1);
+
+		expect(empty.status).toBe(400);
+		expect(res.status).toBe(200);
+		expect(res.body.data.deal.stages[0].status).toBe('REVISION');
+		expect(again.body.data.deal.stages[0].status).toBe('IN_REVIEW');
+		const notices = await notificationsOf(freelancer.accessToken);
+		expect(notices.body.data.items[0].type).toBe('STAGE_REVISION');
+		expect(await balanceOf(freelancer.accessToken)).toBe(0);
+	});
+
+	it('действия вне очереди и в неверном состоянии: 409, деньги не двигаются', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+
+		const acceptEarly = await acceptStage(customer.accessToken, order.id, 1);
+		const submitSecond = await submitStage(freelancer.accessToken, order.id, 2);
+		await submitStage(freelancer.accessToken, order.id, 1);
+		const submitTwice = await submitStage(freelancer.accessToken, order.id, 1);
+		const acceptSecond = await acceptStage(customer.accessToken, order.id, 2);
+
+		expect(acceptEarly.status).toBe(409);
+		expect(submitSecond.status).toBe(409);
+		expect(submitTwice.status).toBe(409);
+		expect(acceptSecond.status).toBe(409);
+		expect(await balanceOf(freelancer.accessToken)).toBe(0);
+	});
+
+	it('некорректный номер этапа: 400', async () => {
+		const { freelancer, order } = await activeDeal();
+
+		for (const position of [0, 11, 'abc']) {
+			const res = await submitStage(freelancer.accessToken, order.id, position);
+			expect(res.status).toBe(400);
+		}
+	});
+
+	it('права: заказчик не сдаёт, исполнитель не принимает, посторонние 404, без токена 401', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitStage(freelancer.accessToken, order.id, 1);
+		const strangerCustomer = await createCustomer('stranger-c@example.com');
+		const strangerFreelancer = await createFreelancer('stranger-f@example.com');
+
+		const byCustomer = await submitStage(customer.accessToken, order.id, 1);
+		const byFreelancer = await acceptStage(freelancer.accessToken, order.id, 1);
+		const foreignAccept = await acceptStage(strangerCustomer.accessToken, order.id, 1);
+		const foreignSubmit = await submitStage(strangerFreelancer.accessToken, order.id, 1);
+		const anonymous = await request(app).post(`${ORDERS}/${order.id}/deal/stages/1/accept`);
+
+		expect(byCustomer.status).toBe(403);
+		expect(byFreelancer.status).toBe(403);
+		expect(foreignAccept.status).toBe(404);
+		expect(foreignSubmit.status).toBe(404);
+		expect(anonymous.status).toBe(401);
+		expect(await balanceOf(freelancer.accessToken)).toBe(0);
+	});
+
+	it('два «принять» одновременно: исполнитель получает деньги один раз', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitStage(freelancer.accessToken, order.id, 1);
+
+		const [first, second] = await Promise.all([
+			acceptStage(customer.accessToken, order.id, 1),
+			acceptStage(customer.accessToken, order.id, 1),
+		]);
+
+		expect([first.status, second.status].sort()).toEqual([200, 409]);
+		expect(await balanceOf(freelancer.accessToken)).toBe(20000);
+		expect(await prisma.walletTransaction.count({ where: { type: 'RELEASE' } })).toBe(1);
+	});
+});
+
+describe('Безопасная сделка: прерывание', () => {
+	it('прерывание на первом этапе: весь резерв возвращается заказчику, заказ и чат закрыты', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+
+		const res = await cancelDealReq(customer.accessToken, order.id);
+
+		expect(res.status).toBe(200);
+		expect(res.body.data.deal).toMatchObject({ status: 'CANCELLED', frozenAmount: 0 });
+		expect(await balanceOf(customer.accessToken)).toBe(1_000_000);
+		expect(await balanceOf(freelancer.accessToken)).toBe(0);
+		const saved = await prisma.order.findUnique({ where: { id: order.id } });
+		expect(saved.status).toBe('CANCELLED');
+		const notices = await notificationsOf(freelancer.accessToken);
+		expect(notices.body.data.items[0].type).toBe('DEAL_CANCELLED');
+		const chats = await conversationsOf(customer.accessToken);
+		const write = await sendTo(customer.accessToken, chats.body.data.items[0].id, 'Привет');
+		expect(write.status).toBe(409);
+	});
+
+	it('после принятого этапа возвращается только остаток, принятый этап остаётся оплаченным', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitStage(freelancer.accessToken, order.id, 1);
+		await acceptStage(customer.accessToken, order.id, 1);
+
+		await cancelDealReq(customer.accessToken, order.id);
+
+		expect(await balanceOf(freelancer.accessToken)).toBe(20000);
+		expect(await balanceOf(customer.accessToken)).toBe(980000);
+	});
+
+	it('пока этап на проверке, прервать нельзя: 409, деньги на месте', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitStage(freelancer.accessToken, order.id, 1);
+
+		const res = await cancelDealReq(customer.accessToken, order.id);
+
+		expect(res.status).toBe(409);
+		const deal = await prisma.deal.findUnique({ where: { orderId: order.id } });
+		expect(deal).toMatchObject({ status: 'ACTIVE', frozenAmount: 50000 });
+		expect(await balanceOf(customer.accessToken)).toBe(950000);
+	});
+
+	it('до запуска исполнителем тоже можно прервать: резерв возвращается целиком', async () => {
+		const customer = await createCustomer();
+		const freelancer = await createFreelancer();
+		const order = await insertOrder(customer.id, { budget: 40000 });
+		await respondTo(freelancer.accessToken, order.id);
+		const responseId = await responseIdOf(customer, order.id, freelancer.id);
+		await chooseResponse(customer.accessToken, order.id, responseId);
+		await fundDeal(customer, order.id);
+
+		const res = await cancelDealReq(customer.accessToken, order.id);
+
+		expect(res.status).toBe(200);
+		expect(await balanceOf(customer.accessToken)).toBe(1_000_000);
+	});
+
+	it('до резерва средств прервать нельзя: 409 (есть отмена назначения)', async () => {
+		const customer = await createCustomer();
+		const freelancer = await createFreelancer();
+		const order = await insertOrder(customer.id, { budget: 40000 });
+		await respondTo(freelancer.accessToken, order.id);
+		const responseId = await responseIdOf(customer, order.id, freelancer.id);
+		await chooseResponse(customer.accessToken, order.id, responseId);
+
+		const res = await cancelDealReq(customer.accessToken, order.id);
+
+		expect(res.status).toBe(409);
+	});
+
+	it('исполнитель прервать не может: 403, посторонний: 404', async () => {
+		const { freelancer, order } = await activeDeal();
+		const stranger = await createCustomer('stranger@example.com');
+
+		const byFreelancer = await cancelDealReq(freelancer.accessToken, order.id);
+		const foreign = await cancelDealReq(stranger.accessToken, order.id);
+
+		expect(byFreelancer.status).toBe(403);
+		expect(foreign.status).toBe(404);
+	});
+
+	it('два «прервать» одновременно: возврат один раз', async () => {
+		const { customer, order } = await activeDeal();
+
+		const [first, second] = await Promise.all([
+			cancelDealReq(customer.accessToken, order.id),
+			cancelDealReq(customer.accessToken, order.id),
+		]);
+
+		expect([first.status, second.status].sort()).toEqual([200, 409]);
+		expect(await balanceOf(customer.accessToken)).toBe(1_000_000);
+		expect(await prisma.walletTransaction.count({ where: { type: 'REFUND' } })).toBe(1);
+	});
+
+	it('исполнитель по-прежнему открывает заказ с прерванной сделкой, а удалить его нельзя', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await cancelDealReq(customer.accessToken, order.id);
+
+		const opened = await getOrder(freelancer.accessToken, order.id);
+		const removed = await request(app)
+			.delete(`${ORDERS}/${order.id}`)
+			.set(authHeader(customer.accessToken));
+
+		expect(opened.status).toBe(200);
+		expect(removed.status).toBe(409);
+		expect(await prisma.deal.count()).toBe(1);
+	});
+});
+
+describe('Безопасная сделка: отмена назначения до резерва', () => {
+	const assigned = async () => {
+		const customer = await createCustomer();
+		const freelancer = await createFreelancer();
+		const order = await insertOrder(customer.id, { title: 'Заказ без резерва', budget: 40000 });
+		await respondTo(freelancer.accessToken, order.id);
+		const responseId = await responseIdOf(customer, order.id, freelancer.id);
+		await chooseResponse(customer.accessToken, order.id, responseId);
+		return { customer, freelancer, order, responseId };
+	};
+
+	it('заказ снова открыт, сделка удалена, отклик исполнителя снова ожидает', async () => {
+		const { customer, freelancer, order } = await assigned();
+
+		const res = await unassignReq(customer.accessToken, order.id);
+
+		expect(res.status).toBe(200);
+		expect(res.body.data.order).toMatchObject({ status: 'OPEN', executorId: null });
+		expect(await prisma.deal.count()).toBe(0);
+		const response = await prisma.orderResponse.findFirst({
+			where: { freelancerId: freelancer.id },
+		});
+		expect(response.status).toBe('PENDING');
+		const notices = await notificationsOf(freelancer.accessToken);
+		expect(notices.body.data.items).toHaveLength(0);
+	});
+
+	it('после отмены исполнителя можно назначить заново', async () => {
+		const { customer, order, responseId } = await assigned();
+		await unassignReq(customer.accessToken, order.id);
+
+		const again = await chooseResponse(customer.accessToken, order.id, responseId);
+
+		expect(again.status).toBe(200);
+		expect(await prisma.deal.count()).toBe(1);
+	});
+
+	it('после резерва средств отменить назначение нельзя: 409', async () => {
+		const { customer, order } = await assigned();
+		await fundDeal(customer, order.id);
+
+		const res = await unassignReq(customer.accessToken, order.id);
+
+		expect(res.status).toBe(409);
+		expect(await prisma.deal.count()).toBe(1);
+	});
+
+	it('исполнитель отменить не может: 403, посторонний заказчик: 404', async () => {
+		const { freelancer, order } = await assigned();
+		const stranger = await createCustomer('stranger@example.com');
+
+		const byFreelancer = await unassignReq(freelancer.accessToken, order.id);
+		const foreign = await unassignReq(stranger.accessToken, order.id);
+
+		expect(byFreelancer.status).toBe(403);
+		expect(foreign.status).toBe(404);
+	});
+});

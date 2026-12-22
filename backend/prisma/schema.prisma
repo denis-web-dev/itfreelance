@@ -207,6 +207,11 @@ enum NotificationType {
   EXECUTOR_SELECTED // вас выбрали исполнителем
   RESPONSE_REJECTED // ваш отклик отклонён
   DEAL_STARTED // исполнитель запустил безопасную сделку
+  STAGE_SUBMITTED // исполнитель сдал этап
+  STAGE_ACCEPTED // заказчик принял этап
+  STAGE_REVISION // заказчик попросил доработку
+  DEAL_COMPLETED // все этапы приняты
+  DEAL_CANCELLED // заказчик прервал сделку
 }
 
 // Уведомления (колокольчик в шапке)
@@ -334,6 +339,7 @@ model DealStage {
   title    String      @db.VarChar(100)
   amount   Int
   status   StageStatus @default(WAITING)
+  feeAmount Int         @default(0) // комиссия платформы с этого этапа, ₽
 
   @@unique([dealId, position])
   @@map("deal_stages")

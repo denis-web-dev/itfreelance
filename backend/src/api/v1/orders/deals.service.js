@@ -1,6 +1,7 @@
 import prisma from '../../../lib/prisma.js';
 import ApiError from '../../../utils/ApiError.js';
-import { freezeFunds } from '../../../lib/payments.js';
+import { calcFee, freezeFunds, refundFunds, releaseFunds } from '../../../lib/payments.js';
+import { getOrder } from './orders.service.js';
 
 const dealSelect = {
 	id: true,
@@ -33,6 +34,71 @@ const findParticipantDeal = async (userId, orderId) => {
 
 export const getDeal = async (userId, orderId) =>
 	toDealDto(await findParticipantDeal(userId, orderId));
+
+// Сделка стороны: у исполнителя до резерва её «нет»
+const findDealFor = async (where) => {
+	const deal = await prisma.deal.findFirst({
+		where,
+		select: { id: true, status: true, order: { select: { title: true } } },
+	});
+	if (!deal || (where.freelancerId && deal.status === 'AWAITING_FUNDS')) {
+		throw ApiError.notFound('Сделка не найдена');
+	}
+	return deal;
+};
+
+// «Замок» сделки: условное обновление блокирует строку до конца транзакции и проверяет статус.
+// Все действия над одной сделкой идут по очереди, гонки («принять» и «прервать») невозможны.
+// Возвращает свежие данные сделки уже под замком
+const lockDeal = async (tx, dealId, statuses, message) => {
+	const { count } = await tx.deal.updateMany({
+		where: { id: dealId, status: { in: statuses } },
+		data: { updatedAt: new Date() },
+	});
+	if (count === 0) throw ApiError.conflict(message);
+
+	return tx.deal.findUnique({
+		where: { id: dealId },
+		select: {
+			id: true,
+			customerId: true,
+			freelancerId: true,
+			frozenAmount: true,
+			order: { select: { title: true } },
+			stages: {
+				select: { id: true, position: true, title: true, amount: true, status: true },
+				orderBy: { position: 'asc' },
+			},
+		},
+	});
+};
+
+// Действовать можно только с текущим этапом: первым непринятым
+const requireCurrentStage = (deal, position, statuses) => {
+	const stage = deal.stages.find((item) => item.status !== 'ACCEPTED');
+	if (!stage || stage.position !== position) {
+		throw ApiError.conflict('Этот этап сейчас недоступен');
+	}
+	if (!statuses.includes(stage.status)) {
+		throw ApiError.conflict('Этап в другом состоянии: действие невозможно');
+	}
+	return stage;
+};
+
+// Служебная карточка в чате (не считается непрочитанной)
+const postSystemMessage = async (tx, { orderId, senderId, text }) => {
+	const conversation = await tx.conversation.findUnique({
+		where: { orderId },
+		select: { id: true },
+	});
+	await tx.message.create({
+		data: { conversationId: conversation.id, senderId, kind: 'SYSTEM', readAt: new Date(), text },
+	});
+	await tx.conversation.update({
+		where: { id: conversation.id },
+		data: { lastMessageAt: new Date(), customerHiddenAt: null, freelancerHiddenAt: null },
+	});
+};
 
 // Заказчик резервирует средства: деньги списываются с баланса, открывается чат,
 // исполнитель получает уведомление. Всё в одной транзакции
@@ -94,11 +160,7 @@ export const freezeDeal = async (customerId, orderId) => {
 
 // Исполнитель запускает сделку: первый этап в работе
 export const startDeal = async (freelancerId, orderId) => {
-	const deal = await prisma.deal.findFirst({
-		where: { orderId, freelancerId },
-		select: { id: true, status: true, customerId: true, order: { select: { title: true } } },
-	});
-	if (!deal || deal.status === 'AWAITING_FUNDS') throw ApiError.notFound('Сделка не найдена');
+	const deal = await findDealFor({ orderId, freelancerId });
 	if (deal.status !== 'FUNDED') throw ApiError.conflict('Сделка уже запущена');
 
 	await prisma.$transaction(async (tx) => {
@@ -112,28 +174,19 @@ export const startDeal = async (freelancerId, orderId) => {
 			where: { dealId: deal.id, position: 1 },
 			data: { status: 'IN_PROGRESS' },
 		});
-
-		const conversation = await tx.conversation.findUnique({
-			where: { orderId },
-			select: { id: true },
-		});
-		await tx.message.create({
-			data: {
-				conversationId: conversation.id,
-				senderId: freelancerId,
-				kind: 'SYSTEM',
-				readAt: new Date(), // служебное: не считается непрочитанным
-				text: 'Безопасная сделка запущена. Этап 1 в работе',
-			},
-		});
-		await tx.conversation.update({
-			where: { id: conversation.id },
-			data: { lastMessageAt: new Date(), customerHiddenAt: null, freelancerHiddenAt: null },
+		await postSystemMessage(tx, {
+			orderId,
+			senderId: freelancerId,
+			text: 'Безопасная сделка запущена. Этап 1 в работе',
 		});
 
+		const { customerId } = await tx.deal.findUnique({
+			where: { id: deal.id },
+			select: { customerId: true },
+		});
 		await tx.notification.create({
 			data: {
-				userId: deal.customerId,
+				userId: customerId,
 				type: 'DEAL_STARTED',
 				title: 'Исполнитель запустил безопасную сделку',
 				body: deal.order.title,
@@ -143,4 +196,196 @@ export const startDeal = async (freelancerId, orderId) => {
 	});
 
 	return getDeal(freelancerId, orderId);
+};
+
+// Исполнитель сдаёт текущий этап (с необязательным комментарием)
+export const submitStage = async (freelancerId, orderId, position, { comment } = {}) => {
+	const deal = await findDealFor({ orderId, freelancerId });
+
+	await prisma.$transaction(async (tx) => {
+		const locked = await lockDeal(tx, deal.id, ['ACTIVE'], 'Сделка не запущена или уже закрыта');
+		const stage = requireCurrentStage(locked, position, ['IN_PROGRESS', 'REVISION']);
+
+		await tx.dealStage.update({ where: { id: stage.id }, data: { status: 'IN_REVIEW' } });
+		await postSystemMessage(tx, {
+			orderId,
+			senderId: freelancerId,
+			text: `Исполнитель сдал Этап ${stage.position}: ${stage.title}${
+				comment ? `\nКомментарий: ${comment}` : ''
+			}`,
+		});
+		await tx.notification.create({
+			data: {
+				userId: locked.customerId,
+				type: 'STAGE_SUBMITTED',
+				title: `Исполнитель сдал этап ${stage.position}`,
+				body: locked.order.title,
+				orderId,
+			},
+		});
+	});
+
+	return getDeal(freelancerId, orderId);
+};
+
+// Заказчик принимает этап: деньги за него (без комиссии платформы) переходят исполнителю.
+// Последний принятый этап завершает сделку и заказ
+export const acceptStage = async (customerId, orderId, position) => {
+	const deal = await findDealFor({ orderId, customerId });
+
+	await prisma.$transaction(async (tx) => {
+		const locked = await lockDeal(tx, deal.id, ['ACTIVE'], 'Сделка не запущена или уже закрыта');
+		const stage = requireCurrentStage(locked, position, ['IN_REVIEW']);
+
+		const fee = calcFee(stage.amount);
+		await tx.dealStage.update({
+			where: { id: stage.id },
+			data: { status: 'ACCEPTED', feeAmount: fee },
+		});
+		await releaseFunds(tx, {
+			userId: locked.freelancerId,
+			dealId: deal.id,
+			amount: stage.amount - fee,
+		});
+
+		const frozenLeft = locked.frozenAmount - stage.amount;
+		const next = locked.stages.find((item) => item.position === stage.position + 1);
+
+		if (next) {
+			await tx.deal.update({ where: { id: deal.id }, data: { frozenAmount: frozenLeft } });
+			await tx.dealStage.update({ where: { id: next.id }, data: { status: 'IN_PROGRESS' } });
+			await postSystemMessage(tx, {
+				orderId,
+				senderId: customerId,
+				text: `Этап ${stage.position} принят. Деньги за этап переведены исполнителю. Этап ${next.position} в работе`,
+			});
+			await tx.notification.create({
+				data: {
+					userId: locked.freelancerId,
+					type: 'STAGE_ACCEPTED',
+					title: `Этап ${stage.position} принят, деньги переведены`,
+					body: locked.order.title,
+					orderId,
+				},
+			});
+		} else {
+			await tx.deal.update({
+				where: { id: deal.id },
+				data: { status: 'COMPLETED', frozenAmount: frozenLeft, completedAt: new Date() },
+			});
+			await tx.order.update({ where: { id: orderId }, data: { status: 'COMPLETED' } });
+			await postSystemMessage(tx, {
+				orderId,
+				senderId: customerId,
+				text: `Этап ${stage.position} принят. Все этапы выполнены, сделка завершена`,
+			});
+			await tx.notification.create({
+				data: {
+					userId: locked.freelancerId,
+					type: 'DEAL_COMPLETED',
+					title: 'Сделка завершена, деньги переведены',
+					body: locked.order.title,
+					orderId,
+				},
+			});
+		}
+	});
+
+	return getDeal(customerId, orderId);
+};
+
+// Заказчик возвращает этап на доработку (комментарий обязателен)
+export const requestRevision = async (customerId, orderId, position, { comment }) => {
+	const deal = await findDealFor({ orderId, customerId });
+
+	await prisma.$transaction(async (tx) => {
+		const locked = await lockDeal(tx, deal.id, ['ACTIVE'], 'Сделка не запущена или уже закрыта');
+		const stage = requireCurrentStage(locked, position, ['IN_REVIEW']);
+
+		await tx.dealStage.update({ where: { id: stage.id }, data: { status: 'REVISION' } });
+		await postSystemMessage(tx, {
+			orderId,
+			senderId: customerId,
+			text: `Заказчик попросил доработать Этап ${stage.position}\nКомментарий: ${comment}`,
+		});
+		await tx.notification.create({
+			data: {
+				userId: locked.freelancerId,
+				type: 'STAGE_REVISION',
+				title: `Этап ${stage.position} вернули на доработку`,
+				body: locked.order.title,
+				orderId,
+			},
+		});
+	});
+
+	return getDeal(customerId, orderId);
+};
+
+// Заказчик прерывает сделку: остаток резерва возвращается ему, заказ закрывается.
+// Пока этап на проверке, прервать нельзя (сначала принять или вернуть на доработку)
+export const cancelDeal = async (customerId, orderId) => {
+	const deal = await findDealFor({ orderId, customerId });
+	if (deal.status === 'AWAITING_FUNDS') {
+		throw ApiError.conflict('Средства ещё не зарезервированы: отмените назначение исполнителя');
+	}
+
+	await prisma.$transaction(async (tx) => {
+		const locked = await lockDeal(tx, deal.id, ['FUNDED', 'ACTIVE'], 'Сделка уже закрыта');
+		if (locked.stages.some((stage) => stage.status === 'IN_REVIEW')) {
+			throw ApiError.conflict('Пока этап на проверке, примите его или верните на доработку');
+		}
+
+		if (locked.frozenAmount > 0) {
+			await refundFunds(tx, { userId: customerId, dealId: deal.id, amount: locked.frozenAmount });
+		}
+		await tx.deal.update({
+			where: { id: deal.id },
+			data: { status: 'CANCELLED', frozenAmount: 0 },
+		});
+		await tx.order.update({ where: { id: orderId }, data: { status: 'CANCELLED' } });
+		await postSystemMessage(tx, {
+			orderId,
+			senderId: customerId,
+			text: `Заказчик прервал сделку. Оставшиеся средства (${locked.frozenAmount} ₽) возвращены заказчику`,
+		});
+		await tx.notification.create({
+			data: {
+				userId: locked.freelancerId,
+				type: 'DEAL_CANCELLED',
+				title: 'Заказчик прервал сделку',
+				body: locked.order.title,
+				orderId,
+			},
+		});
+	});
+
+	return getDeal(customerId, orderId);
+};
+
+// Заказчик отменяет назначение, пока деньги не зарезервированы: заказ снова открыт,
+// выбранный исполнитель возвращается в отклики. Исполнитель об этом не узнаёт: он и о выборе не знал
+export const unassignExecutor = async (customerId, orderId) => {
+	const deal = await findDealFor({ orderId, customerId });
+	if (deal.status !== 'AWAITING_FUNDS') {
+		throw ApiError.conflict('Назначение можно отменить только до резерва средств');
+	}
+
+	await prisma.$transaction(async (tx) => {
+		const locked = await lockDeal(
+			tx,
+			deal.id,
+			['AWAITING_FUNDS'],
+			'Назначение уже нельзя отменить',
+		);
+
+		await tx.deal.delete({ where: { id: deal.id } });
+		await tx.order.update({ where: { id: orderId }, data: { status: 'OPEN', executorId: null } });
+		await tx.orderResponse.updateMany({
+			where: { orderId, freelancerId: locked.freelancerId, status: 'SELECTED' },
+			data: { status: 'PENDING' },
+		});
+	});
+
+	return getOrder(orderId, { id: customerId });
 };
