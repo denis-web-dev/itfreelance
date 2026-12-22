@@ -100,6 +100,10 @@
 .customer-block-svg {
 	cursor: url(../../assets/icons/cursor.cur), auto;
 }
+.customer-blockMobile-svg,
+.freelancer-blockMobile-svg {
+	display: none;
+}
 
 .customer-account-name {
 	transform: rotate(-15deg);
@@ -341,23 +345,24 @@
 		padding: 0;
 	}
 	.main-title-create {
-		font-size: 42px;
+		max-width: 150px;
+		font-size: 27px;
 		margin-top: 10px;
 		line-height: 1;
 	}
 	.block-bg {
 		height: 100vh;
 		background-color: #0cb761;
-		border-top-left-radius: 10px;
-		border-top-right-radius: 10px;
+		border-radius: 20px;
 	}
 	.block-bg-close-btn-create {
 		right: 10px;
 		top: 10px;
 		padding-top: 0px;
-		width: 33px;
-		height: 33px;
+		width: 48px;
+		height: 48px;
 	}
+
 	.block-bg-svg {
 		display: none;
 	}
@@ -368,129 +373,66 @@
 		margin-top: 116px;
 		height: 100vh;
 	}
-	.customer,
-	.freelancer {
-		position: relative;
-		width: 200px;
+	.customer-block-svg,
+	.freelancer-block-svg {
+		display: none;
 	}
+	.customer-blockMobile-svg,
+	.freelancer-blockMobile-svg {
+		display: block;
+	}
+	.customer-blockMobile-svg {
+		position: absolute;
+		right: 0;
+	}
+	.freelancer-blockMobile-svg {
+		position: absolute;
+		left: 0;
+	}
+
 	.account-close-btn {
-		width: 27px;
-		height: 27px;
+		width: 48px;
+		height: 48px;
 		padding-top: 1px;
-		top: -4px;
-		left: 130px;
+		top: 24px;
+		left: 160px;
+		transform: rotate(28deg);
+	}
+	.account-close-btn svg {
+		left: 10px;
+		top: 10px;
 	}
 	.close-btn-svg {
 		width: 13px;
 		height: 13px;
 	}
+	.customer {
+		top: 0;
+		right: 20px;
+		position: absolute;
+	}
 	.freelancer {
-		top: -120px;
-		left: 135px;
+		top: 210px;
+		left: 20px;
 	}
 	.freelancer-close-btn {
-		top: 40px;
-		left: 176px;
-		transform: rotate(12deg);
+		top: -9px;
+		left: 130px;
+		transform: rotate(-27deg);
 	}
 	.customer-account-name {
-		font-size: 15px;
-		top: 163px;
+		font-size: 16px;
+		top: 159px;
+		left: 30px;
+		transform: rotate(10deg);
 	}
 	.freelancer-account-name {
-		font-size: 15px;
-		top: 174px;
-		left: 7px;
+		font-size: 16px;
+		top: 147px;
+		left: 38px;
+		transform: rotate(-10deg);
 	}
 	.account-link {
 		bottom: 24px;
-	}
-}
-
-@media (max-width: 320px) {
-	.container {
-		padding: 10px;
-	}
-	.wrapper-create {
-		padding: 0;
-	}
-	.main-title {
-		display: block;
-		max-width: 170px;
-		font-size: 27px;
-		padding-top: 0px;
-		padding-left: 10px;
-	}
-	.block-bg-close-btn-create {
-		right: 10px;
-		top: 10px;
-		padding-top: 4px;
-		width: 33px;
-		height: 33px;
-	}
-	.block-bg-close-svg {
-		width: 18px;
-		height: 18px;
-	}
-	.block-bg-svg {
-		display: none;
-	}
-	.bg-mobile-svg {
-		display: block;
-	}
-	.account {
-		width: 280px;
-	}
-	.customer,
-	.freelancer {
-		position: relative;
-		transform: rotate(15deg);
-		width: 200px;
-		right: 20px;
-	}
-	.account-close-btn {
-		width: 27px;
-		height: 27px;
-		padding-top: 1px;
-		top: -4px;
-		left: 130px;
-	}
-	.svg-block {
-		width: 200px;
-		height: 200px;
-	}
-	.close-btn-svg {
-		width: 13px;
-		height: 13px;
-	}
-	.freelancer {
-		top: -26px;
-		left: 92px;
-		transform: rotate(-15deg);
-	}
-	.freelancer-close-btn {
-		top: 40px;
-		left: 176px;
-		transform: rotate(12deg);
-	}
-	.customer-account-name {
-		font-size: 15px;
-		top: 163px;
-	}
-	.freelancer-account-name {
-		font-size: 15px;
-		top: 174px;
-		left: 7px;
-	}
-	.account-link {
-		top: 70px;
-		left: 10px;
-	}
-	.account-entrance {
-		font-family: var(--font-secondary);
-		font-size: 13px;
-	}
-	.account-link-enter {
-		font-size: 13px;
 	}
 }

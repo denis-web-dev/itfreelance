@@ -27,6 +27,8 @@
 /* Стили для SVG */
 .form__checkbox-custom {
 	display: block;
+	width: 24px;
+	height: 24px;
 	flex-shrink: 0;
 	border-radius: 5px;
 	stroke: #1a1a1a;
@@ -75,4 +77,10 @@
 	font-size: 14px;
 	margin-top: 8px;
 	margin-left: 36px; /* Отступ под текст (24px иконка + 12px gap) */
+}
+@media (max-width: 425px) {
+	.form__checkbox-custom {
+		width: 16px;
+		height: 16px;
+	}
 }

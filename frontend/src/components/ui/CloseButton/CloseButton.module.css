@@ -6,6 +6,7 @@
 	justify-content: center;
 	border: none;
 	border-radius: 50%;
+	transform: rotate(45deg);
 	cursor: pointer;
 	transition: all 0.3s ease;
 	background: #1a1a1a;
@@ -15,7 +16,11 @@
 
 .close-btn-svg {
 	display: block;
-	fill: currentColor;
+	fill: #000;
+}
+.close-btn-svg:hover {
+	display: block;
+	fill: #000;
 }
 
 .close-btn--small {
@@ -124,6 +129,27 @@
 	.close-btn--large .close-btn-svg {
 		width: 12px;
 		height: 12px;
+	}
+
+	.close-btn--medium {
+		width: 26px;
+		height: 26px;
+	}
+
+	.close-btn--medium .close-btn-svg {
+		width: 12px;
+		height: 12px;
+	}
+}
+@media (max-width: 425px) {
+	.close-btn--large {
+		width: 26px;
+		height: 26px;
+	}
+
+	.close-btn--large .close-btn-svg {
+		width: 18px;
+		height: 18px;
 	}
 
 	.close-btn--medium {

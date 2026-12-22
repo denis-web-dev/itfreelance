@@ -189,7 +189,7 @@
 	.block-bg {
 		min-height: 100vh;
 		background: #fff;
-		border-radius: 20px 20px 0 0;
+		border-radius: 20px;
 		overflow: hidden;
 	}
 
@@ -255,11 +255,19 @@
 	}
 }
 
-@media (max-width: 375px) {
+@media (max-width: 425px) {
+	.wrapper-registration {
+		padding: 8px;
+	}
 	.main-title,
 	.main-title-registration {
 		font-size: 28px;
 		max-width: 180px;
+	}
+
+	.block-bg-close-btn-registration {
+		width: 48px;
+		height: 48px;
 	}
 
 	.form__container-registration {
