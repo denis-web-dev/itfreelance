@@ -85,7 +85,6 @@ input:-webkit-autofill:active {
 	padding: 0 4px;
 	white-space: nowrap;
 	z-index: 1;
-
 }
 
 /* ЕДИНСТВЕННОЕ правило всплытия label */
@@ -276,6 +275,13 @@ input:-webkit-autofill:active {
 		width: 100%;
 		max-width: 330px;
 		height: 48px;
+	}
+	/* На мобилке плейсхолдер не всплывает вправо, а скрывается при фокусе/вводе */
+	.form-input:focus ~ .form-placeholder,
+	.form-input:not(:placeholder-shown) ~ .form-placeholder {
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(-50%);
 	}
 }
 

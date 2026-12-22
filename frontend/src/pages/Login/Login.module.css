@@ -250,19 +250,18 @@ input:not(:placeholder-shown) + label + .form__star {
 } */
 
 @media (max-width: 1440px) {
-	@media (max-width: 1440px) {
-		.main-title-entrance {
-			left: 20px;
-			top: 16px;
-			font-size: 72px;
-		}
-
-		.block-bg-close-btn {
-			right: 0;
-			top: 34px;
-		}
+	.main-title-entrance {
+		left: 20px;
+		top: 16px;
+		font-size: 72px;
 	}
-	/* .main-title-entrance {
+
+	.block-bg-close-btn {
+		right: 0;
+		top: 34px;
+	}
+}
+/* .main-title-entrance {
 		position: absolute;
 		left: 20px;
 		top: 5px;
@@ -282,9 +281,8 @@ input:not(:placeholder-shown) + label + .form__star {
 		background: var(--colorText-primary);
 		border-radius: 50%;
 	} */
-	.block-bg__close-svg {
-		rotate: 45deg;
-	}
+.block-bg__close-svg {
+	rotate: 45deg;
 }
 
 @media (max-width: 1024px) {
@@ -347,150 +345,182 @@ input:not(:placeholder-shown) + label + .form__star {
 	.form-group__password input:not(:placeholder-shown) + label {
 		transform: translateY(-38%) translateX(196px);
 	}
+}
 
-	@media (max-width: 768px) {
-		.main__title-entrance {
-			font-size: 40px;
-			margin-top: 10px;
-			line-height: 1;
-		}
+@media (max-width: 768px) {
+	.main__title-entrance {
+		font-size: 40px;
+		margin-top: 10px;
+		line-height: 1;
+	}
 
-		.block-bg__close-btn {
-			right: -6px;
-			top: 13px;
-			padding-top: 3px;
-			width: 30px;
-			height: 30px;
+	.block-bg__close-btn {
+		right: -6px;
+		top: 13px;
+		padding-top: 3px;
+		width: 30px;
+		height: 30px;
 
-			.block-bg__close-svg {
-				width: 14px;
-				height: 14px;
-			}
-		}
-
-		.form-group input {
-			width: 330px;
-			height: 40px;
-			padding: 12px 20px;
-			margin-bottom: 5px;
-		}
-
-		.form-group label {
-			font-size: 14px;
-		}
-
-		.form__checkbox-label {
-			font-size: 14px;
-			padding-left: 5px;
-		}
-
-		.form__star {
-			display: none;
-		}
-
-		.toggle-password {
-			top: 10px;
-		}
-
-		.form__container-entrance {
-			top: 20%;
-		}
-
-		.form__btn {
-			margin-top: 25px;
-		}
-
-		.form-group input:focus + label,
-		.form-group input:valid + label,
-		.form-group input:not(:placeholder-shown) + label {
-			transform: translateY(-50%) translateX(260px);
-		}
-
-		.form-group__password input:focus + label,
-		.form-group__password input:valid + label,
-		.form-group__password input:not(:placeholder-shown) + label {
-			transform: translateY(-50%) translateX(160px);
+		.block-bg__close-svg {
+			width: 14px;
+			height: 14px;
 		}
 	}
 
-	@media (max-width: 425px) {
-		.container {
-			padding: 10px;
-		}
-
-		.wrapper-entrance {
-			padding: 0;
-		}
-
-		.main__title {
-			position: absolute;
-
-			display: block;
-			max-width: 170px;
-			font-size: 32px;
-			line-height: 1;
-			padding-top: 10px;
-			padding-left: 10px;
-			z-index: 1;
-		}
-
-		.block-bg {
-			background-color: #ffffff;
-			height: 100vh;
-			border-top-left-radius: 10px;
-			border-top-right-radius: 10px;
-		}
-
-		.block-bg__close-btn {
-			right: 10px;
-			top: 10px;
-			padding-top: 3px;
-			width: 38px;
-			height: 38px;
-
-			.block-bg__close-svg {
-				width: 14px;
-				height: 14px;
-			}
-		}
-
-		.form__container-entrance {
-			top: 30%;
-		}
-
-		.form__btn {
-			width: 330px;
-			height: 45px;
-		}
-
-		.form-group input {
-			width: 330px;
-			height: 48px;
-			padding: 12px 24px;
-			margin-bottom: 16px;
-		}
-
-		.toggle__password-svg {
-			padding-top: 5px;
-		}
-
-		.account__link {
-			position: absolute;
-			top: 60px;
-			left: 10px;
-
-			.account__entrance {
-				font-family: var(--font-secondery);
-				font-size: 13px;
-			}
-
-			.account__link-enter {
-				font-size: 13px;
-			}
-		}
+	.form-group input {
+		width: 330px;
+		height: 40px;
+		padding: 12px 20px;
+		margin-bottom: 5px;
 	}
 
-	@media (max-width: 320px) {
+	.form-group label {
+		font-size: 14px;
+	}
+
+	.form__checkbox-label {
+		font-size: 14px;
+		padding-left: 5px;
+	}
+
+	.form__star {
+		display: none;
+	}
+
+	.toggle-password {
+		top: 10px;
+	}
+
+	.form__container-entrance {
+		top: 20%;
+	}
+
+	.form__btn {
+		margin-top: 25px;
+	}
+
+	.form-group input:focus + label,
+	.form-group input:valid + label,
+	.form-group input:not(:placeholder-shown) + label {
+		transform: translateY(-50%) translateX(260px);
+	}
+
+	.form-group__password input:focus + label,
+	.form-group__password input:valid + label,
+	.form-group__password input:not(:placeholder-shown) + label {
+		transform: translateY(-50%) translateX(160px);
+	}
+}
+
+@media (max-width: 425px) {
+	.container {
+		padding: 10px;
+	}
+
+	.wrapper-entrance {
+		padding: 0;
+		min-height: 100vh;
+	}
+
+	.block-bg {
+		background-color: #ffffff;
+		min-height: 100vh;
+		height: auto;
+		border-radius: 20px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 24px 16px 32px;
+		box-sizing: border-box;
+		overflow: hidden;
+	}
+
+	.main-title-entrance {
+		font-size: 27px;
+		position: static;
+		align-self: flex-start;
+	}
+
+	.block-bg-svg {
+		display: none;
+	}
+
+	.block-bg-close-btn {
+		right: 10px;
+		top: 10px;
+		padding-top: 0;
+		width: 48px;
+		height: 48px;
+	}
+
+	.form__container-entrance {
+		position: static;
+		left: auto;
+		top: auto;
+		transform: none;
+		margin-top: 121px;
+		width: 100%;
+		max-width: 330px;
+	}
+
+	.form__btn {
+		width: 100%;
+		height: 45px;
+		margin-top: 18px;
+	}
+
+	.form-group input {
+		width: 100%;
+		height: 48px;
+		padding: 12px 24px;
+		margin-bottom: 16px;
+	}
+
+	.toggle__password-svg {
+		padding-top: 5px;
+	}
+
+	.consent-wrapper {
+		width: 100%;
+	}
+
+	.form__checkbox-custom {
+		margin-top: 3px;
+	}
+
+	.form-group__checkbox {
+		align-items: center;
+	}
+
+	.form__checkbox-text {
+		font-size: 16px;
+	}
+
+	.form__forgot-password {
+		position: static;
+		bottom: auto;
+		margin-top: 0;
+	}
+
+	.account__link-entrance {
+		position: static;
+		top: auto;
+		margin-top: 24px;
+		justify-content: center;
+		width: 100%;
+	}
+
+	.account__entrance-reg {
+		font-family: var(--font-secondery);
+		font-size: 18px;
+	}
+
+	.account__link-enter {
+		font-size: 16px;
+	}
+}
+
+/* @media (max-width: 320px) {
 		.container {
 			padding: 10px;
 		}
@@ -578,5 +608,4 @@ input:not(:placeholder-shown) + label + .form__star {
 				font-size: 13px;
 			}
 		}
-	}
-}
+	} */
