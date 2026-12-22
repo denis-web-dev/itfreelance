@@ -91,3 +91,21 @@ export const getAssignedOrders = (params, { signal } = {}) =>
 
 export const getRejectedOrders = (params, { signal } = {}) =>
 	authRequest(`${BASE}/rejected${buildQuery(params)}`, { signal });
+
+const stagePath = (orderId, position, action) =>
+	`${BASE}/${encodeURIComponent(orderId)}/deal/stages/${position}/${action}`;
+
+export const submitStage = (orderId, position, comment) =>
+	authRequest(stagePath(orderId, position, 'submit'), { method: 'POST', body: { comment } });
+
+export const acceptStage = (orderId, position) =>
+	authRequest(stagePath(orderId, position, 'accept'), { method: 'POST' });
+
+export const requestRevision = (orderId, position, comment) =>
+	authRequest(stagePath(orderId, position, 'revision'), { method: 'POST', body: { comment } });
+
+export const cancelDeal = (orderId) =>
+	authRequest(`${BASE}/${encodeURIComponent(orderId)}/deal/cancel`, { method: 'POST' });
+
+export const unassignExecutor = (orderId) =>
+	authRequest(`${BASE}/${encodeURIComponent(orderId)}/deal/unassign`, { method: 'POST' });
