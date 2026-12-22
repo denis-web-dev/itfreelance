@@ -43,7 +43,7 @@ export const getDealBadge = ({ order, role, rejected = false }) => {
 export const getStageBadge = (stage) => {
 	switch (stage.status) {
 		case 'ACCEPTED':
-			return { key: 'completed', label: 'Завершено' };
+			return { key: 'completed', label: 'Завершено', pos: stage.position };
 		case 'IN_PROGRESS':
 			return { key: 'at-work', label: 'В работе', pos: stage.position };
 		case 'IN_REVIEW':
@@ -51,6 +51,6 @@ export const getStageBadge = (stage) => {
 		case 'REVISION':
 			return { key: 'revision', label: 'На доработке', pos: stage.position };
 		default:
-			return { key: 'waiting', label: 'Ожидает', pos: stage.position };
+			return { key: 'waiting', label: 'Ожидает', muted: true, pos: stage.position };
 	}
 };

@@ -46,6 +46,7 @@ export const submit = (req, res, next) =>
 			req.params.id,
 			parsePosition(req.params.position),
 			req.body,
+			req.files ?? [],
 		),
 	);
 
@@ -66,7 +67,7 @@ export const revision = (req, res, next) =>
 
 export const cancel = (req, res, next) =>
 	respondDeal('Сделка прервана')(req, res, next, () =>
-		dealsService.cancelDeal(req.user.id, req.params.id),
+		dealsService.cancelDeal(req.user.id, req.params.id, req.body),
 	);
 
 export const unassign = async (req, res, next) => {

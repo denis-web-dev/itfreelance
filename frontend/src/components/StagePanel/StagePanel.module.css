@@ -1,0 +1,250 @@
+.panel {
+	padding: 28px;
+	border-radius: 30px;
+	background: #ebebeb;
+}
+
+.heading {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 20px;
+	font-family: var(--font-primary);
+	font-size: 22px;
+	font-weight: 400;
+}
+
+.headingIcon {
+	flex: none;
+	width: 24px;
+	height: 24px;
+}
+
+/* Вертикальная линия за значками этапов */
+.stages {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.stages::before {
+	content: '';
+	position: absolute;
+	top: 14px;
+	bottom: 14px;
+	left: 10px;
+	width: 4px;
+	border-radius: 2px;
+	background: #d6d6d6;
+}
+
+.stage {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.stageBadge {
+	font-size: 20px;
+}
+
+.stageBody {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding-left: 34px;
+	min-width: 0;
+}
+
+.stageTitle,
+.stageBudget {
+	font-family: var(--font-secondery);
+	font-size: 16px;
+	color: #8a8a8a;
+	overflow-wrap: anywhere;
+}
+
+.note {
+	font-family: var(--font-secondery);
+	font-size: 14px;
+	color: #7b7b7b;
+}
+
+/* Карточка сдачи (комментарий и файлы исполнителя) */
+.submission {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 14px 16px;
+	border-radius: 16px;
+	background: #f6f6f6;
+}
+
+.commentLabel {
+	font-family: var(--font-secondery);
+	font-size: 13px;
+	color: #8a8a8a;
+}
+
+.commentText {
+	font-family: var(--font-secondery);
+	font-size: 16px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.commentText a {
+	text-decoration: underline;
+}
+
+/* Поле комментария у исполнителя и заказчика */
+.composer {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 14px 16px 10px;
+	border-radius: 16px;
+	background: #fff;
+}
+
+.textarea {
+	width: 100%;
+	min-height: 72px;
+	border: 0;
+	background: transparent;
+	font-family: var(--font-secondery);
+	font-size: 16px;
+	resize: vertical;
+}
+
+.textarea:focus {
+	outline: none;
+}
+
+.composerBar {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.attach {
+	margin-left: auto;
+}
+
+.decisions {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 4px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.linkRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 20px;
+}
+
+.link,
+.linkMuted,
+.dangerLink {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: var(--font-primary);
+	font-size: 17px;
+	text-align: left;
+	color: #1a1a1a;
+	cursor: pointer;
+}
+
+.link:hover:not(:disabled) {
+	text-decoration: underline;
+}
+
+.linkMuted {
+	color: #7b7b7b;
+}
+
+.dangerLink {
+	margin-top: 24px;
+	color: #cc4422;
+	text-decoration: underline;
+}
+
+.link:disabled,
+.linkMuted:disabled,
+.dangerLink:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.mark {
+	flex: none;
+	width: 16px;
+	font-size: 16px;
+	text-align: center;
+}
+
+.markOk {
+	color: #0cb761;
+}
+
+.markArrow {
+	color: #e0709e;
+}
+
+.markReject {
+	color: #cc4422;
+}
+
+.error {
+	margin-top: 16px;
+	font-family: var(--font-secondery);
+	font-size: 15px;
+	color: #cc4422;
+}
+
+@media (max-width: 1024px) {
+	/* панель под чатом на всю ширину */
+	.panel {
+		padding: 24px;
+	}
+}
+
+@media (max-width: 480px) {
+	.panel {
+		padding: 20px 16px;
+		border-radius: 22px;
+	}
+
+	.heading {
+		font-size: 19px;
+	}
+
+	.stageBadge {
+		font-size: 17px;
+	}
+
+	.stageBody {
+		padding-left: 30px;
+	}
+
+	.linkRow {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	/* меньше 16px iOS увеличивает страницу при фокусе */
+	.textarea {
+		font-size: 16px;
+	}
+}

@@ -11,7 +11,12 @@ import {
 import * as ordersController from './orders.controller.js';
 import * as favoritesController from './favorites.controller.js';
 import * as dealsController from './deals.controller.js';
-import { submitStageSchema, revisionSchema } from '../../../schemas/deal.schema.js';
+import { attachmentsUpload } from '../../../middleware/attachmentsUpload.js';
+import {
+	submitStageSchema,
+	revisionSchema,
+	cancelDealSchema,
+} from '../../../schemas/deal.schema.js';
 
 const router = Router();
 
@@ -78,6 +83,7 @@ router.post('/:id/deal/start', requireRole('FREELANCER'), dealsController.start)
 router.post(
 	'/:id/deal/stages/:position/submit',
 	requireRole('FREELANCER'),
+	attachmentsUpload,
 	validate(submitStageSchema),
 	dealsController.submit,
 );
@@ -88,7 +94,12 @@ router.post(
 	validate(revisionSchema),
 	dealsController.revision,
 );
-router.post('/:id/deal/cancel', requireRole('CUSTOMER'), dealsController.cancel);
+router.post(
+	'/:id/deal/cancel',
+	requireRole('CUSTOMER'),
+	validate(cancelDealSchema),
+	dealsController.cancel,
+);
 router.post('/:id/deal/unassign', requireRole('CUSTOMER'), dealsController.unassign);
 
 export default router;

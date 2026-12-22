@@ -22,6 +22,10 @@
 	color: #b0b0b0;
 }
 
+.muted {
+	color: #8a8a8a;
+}
+
 @media (max-width: 480px) {
 	.badge {
 		gap: 6px;

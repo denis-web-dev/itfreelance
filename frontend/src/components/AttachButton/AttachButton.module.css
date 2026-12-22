@@ -1,0 +1,36 @@
+.input {
+	display: none;
+}
+
+.button {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	color: #5a5a5a;
+	cursor: pointer;
+	transition:
+		background-color 0.2s,
+		color 0.2s;
+}
+
+.button:hover:not(:disabled) {
+	background: rgba(0, 0, 0, 0.08);
+	color: #1a1a1a;
+}
+
+.button:disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+	/* на телефоне зона нажатия не меньше 44px, иконка чуть меньше */
+	.button svg {
+		width: 20px;
+		height: 20px;
+	}
+}

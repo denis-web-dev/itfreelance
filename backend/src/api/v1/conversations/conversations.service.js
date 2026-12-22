@@ -1,5 +1,7 @@
 import prisma from '../../../lib/prisma.js';
 import ApiError from '../../../utils/ApiError.js';
+import { discardFiles, storeFiles, toAttachmentDto } from '../../../lib/attachments.js';
+import { attachmentSelect, dealStagesSelect, toStageDto } from '../orders/dealDto.js';
 
 const participantWhere = (userId) => ({
 	OR: [{ customerId: userId }, { freelancerId: userId }],
@@ -34,7 +36,14 @@ const messageSelect = {
 	text: true,
 	createdAt: true,
 	readAt: true,
+	attachments: { select: attachmentSelect, orderBy: { createdAt: 'asc' } },
 };
+
+// Ссылки на файлы подписываются под того, кто смотрит
+const toMessageDto = ({ attachments, ...message }, userId) => ({
+	...message,
+	attachments: attachments.map((file) => toAttachmentDto(file, userId)),
+});
 
 const hiddenFieldFor = (conversation, userId) =>
 	conversation.customerId === userId ? 'customerHiddenAt' : 'freelancerHiddenAt';
@@ -84,7 +93,12 @@ export const listConversations = async (userId, { search } = {}) => {
 			messages: {
 				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
 				take: 1,
-				select: { text: true, createdAt: true, senderId: true },
+				select: {
+					text: true,
+					createdAt: true,
+					senderId: true,
+					_count: { select: { attachments: true } },
+				},
 			},
 		},
 	});
@@ -99,6 +113,7 @@ export const listConversations = async (userId, { search } = {}) => {
 
 	return rows.map((row) => {
 		const isCustomer = row.customer.id === userId;
+		const [last] = row.messages;
 		return {
 			id: row.id,
 			orderId: row.orderId,
@@ -106,7 +121,14 @@ export const listConversations = async (userId, { search } = {}) => {
 			orderStatus: row.order.status,
 			role: isCustomer ? 'CUSTOMER' : 'FREELANCER',
 			partner: toPartner(isCustomer ? row.freelancer : row.customer),
-			lastMessage: row.messages[0] ?? null,
+			// Сообщение из одних файлов в списке показываем как «Вложение»
+			lastMessage: last
+				? {
+						text: last.text || (last._count.attachments > 0 ? 'Вложение' : ''),
+						createdAt: last.createdAt,
+						senderId: last.senderId,
+					}
+				: null,
 			unread: unread[row.id] ?? 0,
 		};
 	});
@@ -138,10 +160,7 @@ export const getConversation = async (userId, conversationId) => {
 							status: true,
 							amount: true,
 							frozenAmount: true,
-							stages: {
-								select: { position: true, title: true, amount: true, status: true },
-								orderBy: { position: 'asc' },
-							},
+							stages: dealStagesSelect,
 						},
 					},
 				},
@@ -157,7 +176,7 @@ export const getConversation = async (userId, conversationId) => {
 		role: isCustomer ? 'CUSTOMER' : 'FREELANCER',
 		partner: toPartner(isCustomer ? row.freelancer : row.customer),
 		order: { ...order, deadline: deadline ? deadline.toISOString().slice(0, 10) : null },
-		deal: deal ?? null,
+		deal: deal ? { ...deal, stages: deal.stages.map((stage) => toStageDto(stage, userId)) } : null,
 	};
 };
 
@@ -202,27 +221,45 @@ export const listMessages = async (userId, conversationId, { limit }) => {
 		take: limit,
 		select: messageSelect,
 	});
-	return rows.reverse();
+	return rows.reverse().map((row) => toMessageDto(row, userId));
 };
 
-export const sendMessage = async (userId, conversationId, { text }) => {
+// Сообщение: текст, файлы или то и другое. Файлы проверяются до записи в базу,
+// а если запись не удалась, они удаляются с диска
+export const sendMessage = async (userId, conversationId, { text }, files = []) => {
 	const conversation = await findMine(userId, conversationId);
+	if (!text && files.length === 0) {
+		throw ApiError.badRequest('Введите сообщение или прикрепите файл');
+	}
 	if (conversation.order.status !== 'IN_PROGRESS') {
 		throw ApiError.conflict('Чат закрыт: заказ уже не в работе');
 	}
 
-	const [message] = await prisma.$transaction([
-		prisma.message.create({
-			data: { conversationId, senderId: userId, text },
-			select: messageSelect,
-		}),
-		// Новое сообщение возвращает чат в список обоим участникам
-		prisma.conversation.update({
-			where: { id: conversationId },
-			data: { lastMessageAt: new Date(), customerHiddenAt: null, freelancerHiddenAt: null },
-		}),
-	]);
-	return message;
+	const stored = await storeFiles(files);
+	try {
+		const [message] = await prisma.$transaction([
+			prisma.message.create({
+				data: {
+					conversationId,
+					senderId: userId,
+					text,
+					attachments: {
+						create: stored.map((file) => ({ ...file, conversationId, uploaderId: userId })),
+					},
+				},
+				select: messageSelect,
+			}),
+			// Новое сообщение возвращает чат в список обоим участникам
+			prisma.conversation.update({
+				where: { id: conversationId },
+				data: { lastMessageAt: new Date(), customerHiddenAt: null, freelancerHiddenAt: null },
+			}),
+		]);
+		return toMessageDto(message, userId);
+	} catch (error) {
+		await discardFiles(stored);
+		throw error;
+	}
 };
 
 // Отмечаем прочитанными только сообщения собеседника

@@ -25,7 +25,7 @@ export default function StatusBadge({ badge, className }) {
 	const Icon = ICONS[badge.key] ?? IconClock;
 
 	return (
-		<span className={clsx(styles.badge, className)}>
+		<span className={clsx(styles.badge, badge.muted && styles.muted, className)}>
 			<Icon className={styles.icon} aria-hidden="true" />
 			<span className={clsx(styles.label, badge.urgent && styles.urgent)}>{badge.label}</span>
 			{badge.pos != null && (
