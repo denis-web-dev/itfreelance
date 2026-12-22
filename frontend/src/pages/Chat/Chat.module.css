@@ -97,6 +97,97 @@
 	color: #5a5a5a;
 }
 
+.actions {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-top: 24px;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.textarea {
+	width: 100%;
+	min-height: 84px;
+	padding: 14px 18px;
+	border: 1.5px solid #b7b7b7;
+	border-radius: 20px;
+	background: #fff;
+	font-family: var(--font-secondery);
+	font-size: 16px;
+	resize: vertical;
+}
+
+.textarea:focus {
+	outline: none;
+	border-color: #37f737;
+}
+
+.primaryBtn,
+.secondaryBtn {
+	min-height: 52px;
+	padding: 0 24px;
+	border-radius: 100px;
+	font-family: var(--font-primary);
+	font-size: 17px;
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.primaryBtn {
+	background: #37f737;
+	color: #1a1a1a;
+}
+
+.primaryBtn:hover:not(:disabled) {
+	background: #1a1a1a;
+	color: #fff;
+}
+
+.secondaryBtn {
+	background: #dedede;
+	color: #1a1a1a;
+}
+
+.primaryBtn:disabled,
+.secondaryBtn:disabled,
+.dangerBtn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.dangerBtn {
+	margin-top: 24px;
+	font-family: var(--font-primary);
+	font-size: 17px;
+	color: #cc4422;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.actionError {
+	margin-top: 12px;
+	font-family: var(--font-secondery);
+	font-size: 15px;
+	color: #cc4422;
+}
+
+@media (max-width: 1024px) {
+	/* панель уходит под чат на всю ширину: кнопки рядом */
+	.row {
+		flex-wrap: nowrap;
+	}
+
+	.primaryBtn,
+	.secondaryBtn {
+		flex: 1;
+	}
+}
+
 @media (max-width: 1000px) {
 	.layout {
 		grid-template-columns: 1fr;
@@ -116,5 +207,21 @@
 	.panel {
 		padding: 20px;
 		border-radius: 22px;
+	}
+}
+
+@media (max-width: 480px) {
+	/* на телефоне кнопки друг под другом на всю ширину */
+	.row {
+		flex-direction: column;
+	}
+
+	.primaryBtn,
+	.secondaryBtn {
+		width: 100%;
+	}
+
+	.textarea {
+		font-size: 16px; /* меньше 16px iOS увеличивает страницу при фокусе */
 	}
 }

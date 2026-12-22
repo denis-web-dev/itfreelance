@@ -564,6 +564,9 @@ export const rejectResponse = async (customerId, orderId, responseId) => {
 // сообщения, оплата и отзывы. Этапы, отклики, избранное и уведомления удаляются вместе с ним
 export const deleteOrder = async (userId, orderId) => {
 	await findOwnedOrder(orderId, userId);
+	// Заказ со сделкой (даже прерванной) хранит историю денег и переписки: удалять его нельзя
+	const dealsCount = await prisma.deal.count({ where: { orderId } });
+	if (dealsCount > 0) throw ApiError.conflict('Заказ со сделкой удалить нельзя');
 
 	const { count } = await prisma.order.deleteMany({
 		where: { id: orderId, customerId: userId, status: { in: ['OPEN', 'CANCELLED'] } },

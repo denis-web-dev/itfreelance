@@ -11,6 +11,7 @@ import {
 import * as ordersController from './orders.controller.js';
 import * as favoritesController from './favorites.controller.js';
 import * as dealsController from './deals.controller.js';
+import { submitStageSchema, revisionSchema } from '../../../schemas/deal.schema.js';
 
 const router = Router();
 
@@ -74,5 +75,20 @@ router.post(
 router.get('/:id/deal', dealsController.get);
 router.post('/:id/deal/freeze', requireRole('CUSTOMER'), dealsController.freeze);
 router.post('/:id/deal/start', requireRole('FREELANCER'), dealsController.start);
+router.post(
+	'/:id/deal/stages/:position/submit',
+	requireRole('FREELANCER'),
+	validate(submitStageSchema),
+	dealsController.submit,
+);
+router.post('/:id/deal/stages/:position/accept', requireRole('CUSTOMER'), dealsController.accept);
+router.post(
+	'/:id/deal/stages/:position/revision',
+	requireRole('CUSTOMER'),
+	validate(revisionSchema),
+	dealsController.revision,
+);
+router.post('/:id/deal/cancel', requireRole('CUSTOMER'), dealsController.cancel);
+router.post('/:id/deal/unassign', requireRole('CUSTOMER'), dealsController.unassign);
 
 export default router;

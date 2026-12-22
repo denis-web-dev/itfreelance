@@ -30,7 +30,7 @@ const CUSTOMER_STATUSES = {
 };
 const FREELANCER_STATUSES = {
 	active: ['IN_PROGRESS'],
-	done: ['COMPLETED'],
+	done: ['COMPLETED', 'CANCELLED'],
 };
 
 const PAGE_SIZE = 10;

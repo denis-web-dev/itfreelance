@@ -251,6 +251,8 @@
 	font-family: var(--font-secondery);
 	font-size: 15px;
 	color: #3a3a3a;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
 .startBtn {

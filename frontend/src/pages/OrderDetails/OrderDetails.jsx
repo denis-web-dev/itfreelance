@@ -18,6 +18,7 @@ import {
 	rejectResponse,
 	addFavorite,
 	removeFavorite,
+	unassignExecutor,
 } from '../../services/ordersApi';
 import { formatBudget, formatYears } from '../../utils/format';
 import { getDealBadge } from '../../utils/dealStatus';
@@ -177,6 +178,22 @@ export default function OrderDetails() {
 		});
 	};
 
+	// Назначение можно отменить, пока средства не зарезервированы
+	const handleUnassign = () => {
+		if (
+			!window.confirm(
+				'Отменить назначение исполнителя? Остальные исполнители уже получили отказ, их отклики не вернуть. Заказ снова станет открытым, выбрать можно будет только этого исполнителя.',
+			)
+		) {
+			return;
+		}
+		runAction(async () => {
+			const res = await unassignExecutor(id);
+			setOrder(res.data.order);
+			setNotice('Назначение отменено: заказ снова открыт');
+		});
+	};
+
 	const handleToggleFavorite = () => {
 		const next = !order.isFavorite;
 		setOrder((prev) => ({ ...prev, isFavorite: next }));
@@ -225,7 +242,7 @@ export default function OrderDetails() {
 	const isFreelancer = user?.role === 'FREELANCER';
 	const isOpen = order.status === 'OPEN';
 	const canUnpublish = isOwner && isOpen;
-	const canDelete = isOwner && (isOpen || order.status === 'CANCELLED');
+	const canDelete = isOwner && !order.deal && (isOpen || order.status === 'CANCELLED');
 	const responses = order.responses ?? [];
 	const myResponse = order.myResponse ?? null;
 	const dealStatus = order.deal?.status;
@@ -388,9 +405,18 @@ export default function OrderDetails() {
 													<>
 														<span className={styles.selected}>Выбран исполнителем</span>
 														{dealStatus === 'AWAITING_FUNDS' && (
-															<Button variant="primary" onClick={() => openFreeze('pay')}>
-																Заморозить средства
-															</Button>
+															<>
+																<Button variant="primary" onClick={() => openFreeze('pay')}>
+																	Заморозить средства
+																</Button>
+																<Button
+																	variant="secondary"
+																	onClick={handleUnassign}
+																	disabled={busy}
+																>
+																	Отменить назначение
+																</Button>
+															</>
 														)}
 														{chatOpen && (
 															<Button variant="primary" onClick={openChat}>
