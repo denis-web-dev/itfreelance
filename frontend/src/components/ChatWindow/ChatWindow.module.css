@@ -192,19 +192,34 @@
 
 .form {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 12px;
+	flex-direction: column;
+	gap: 10px;
 	padding: 16px 24px;
 	background: #dedede;
 }
 
-.input {
+.formFiles {
+	flex-direction: row;
+	flex-wrap: wrap;
+}
+
+.inputRow {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.inputWrap {
+	position: relative;
 	flex: 1;
 	min-width: 0;
+}
+
+.input {
+	width: 100%;
 	min-height: 52px;
 	max-height: 140px;
-	padding: 14px 22px;
+	padding: 14px 62px 14px 22px;
 	border: 0;
 	border-radius: 26px;
 	font-family: var(--font-secondery);
@@ -214,6 +229,13 @@
 
 .input:focus {
 	outline: 2px solid #37f737;
+}
+
+/* скрепка внутри поля, справа */
+.attach {
+	position: absolute;
+	top: 4px;
+	right: 8px;
 }
 
 .send {
@@ -236,8 +258,14 @@
 }
 
 .sendError {
-	flex-basis: 100%;
+	font-family: var(--font-secondery);
+	color: #cc4422;
 }
+
+.bubbleFiles {
+	margin-top: 8px;
+}
+
 .systemMessage {
 	align-self: center;
 	max-width: min(100%, 460px);
@@ -253,6 +281,26 @@
 	color: #3a3a3a;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
+}
+
+.systemMessageTitle {
+	font-family: var(--font-primary);
+	font-size: 18px;
+	text-align: left;
+}
+
+.systemMessageRow {
+	display: flex;
+	gap: 12px;
+	font-family: var(--font-secondery);
+	font-size: 15px;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+
+.commentLabel {
+	flex: none;
+	color: #8a8a8a;
 }
 
 .startBtn {
@@ -318,6 +366,19 @@
 	}
 }
 @media (max-width: 480px) {
+	.form {
+		padding: 12px 14px;
+	}
+
+	.input {
+		font-size: 16px;
+		padding-right: 56px;
+	}
+
+	.systemMessageRow {
+		flex-direction: column;
+		gap: 2px;
+	}
 	/* кнопка запуска сделки на всю ширину карточки */
 	.startBtn {
 		width: 100%;

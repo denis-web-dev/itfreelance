@@ -51,7 +51,12 @@ export const messages = async (req, res, next) => {
 
 export const send = async (req, res, next) => {
 	try {
-		const message = await conversationsService.sendMessage(req.user.id, req.params.id, req.body);
+		const message = await conversationsService.sendMessage(
+			req.user.id,
+			req.params.id,
+			req.body,
+			req.files ?? [],
+		);
 		res.status(201).json({ success: true, data: { message } });
 	} catch (error) {
 		next(error);

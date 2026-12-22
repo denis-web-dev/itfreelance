@@ -18,8 +18,15 @@ export const hideConversation = (id) => authRequest(`${BASE}/${enc(id)}`, { meth
 export const getMessages = (id, { limit = 50, signal } = {}) =>
 	authRequest(`${BASE}/${enc(id)}/messages?limit=${limit}`, { signal });
 
-export const sendMessage = (id, text) =>
-	authRequest(`${BASE}/${enc(id)}/messages`, { method: 'POST', body: { text } });
+export const sendMessage = (id, text, files = []) => {
+	if (files.length === 0) {
+		return authRequest(`${BASE}/${enc(id)}/messages`, { method: 'POST', body: { text } });
+	}
+	const form = new FormData();
+	form.append('text', text);
+	for (const file of files) form.append('files', file);
+	return authRequest(`${BASE}/${enc(id)}/messages`, { method: 'POST', body: form });
+};
 
 export const markConversationRead = (id) =>
 	authRequest(`${BASE}/${enc(id)}/read`, { method: 'POST' });

@@ -9,11 +9,7 @@ export const listMessagesQuerySchema = z.object({
 });
 
 export const sendMessageSchema = z.object({
-	text: z
-		.string('Введите сообщение')
-		.trim()
-		.min(1, 'Сообщение не может быть пустым')
-		.max(2000, 'Сообщение не длиннее 2000 символов'),
+	text: z.string().trim().max(2000, 'Сообщение не длиннее 2000 символов').default(''),
 });
 
 export const listConversationsQuerySchema = z.object({

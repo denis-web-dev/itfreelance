@@ -8,6 +8,7 @@ import {
 	sendMessageSchema,
 } from '../../../schemas/conversation.schema.js';
 import * as conversationsController from './conversations.controller.js';
+import { attachmentsUpload } from '../../../middleware/attachmentsUpload.js';
 
 const router = Router();
 
@@ -27,6 +28,7 @@ router.get(
 router.post(
 	'/:id/messages',
 	messageRateLimiter,
+	attachmentsUpload,
 	validate(sendMessageSchema),
 	conversationsController.send,
 );

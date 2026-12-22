@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
+import AttachButton from '../AttachButton/AttachButton';
+import FileChips from '../FileChips/FileChips';
 import { getMessages, sendMessage, markConversationRead } from '../../services/conversationsApi';
 import { startDeal } from '../../services/ordersApi';
 import { formatNumber } from '../../utils/format';
@@ -8,6 +10,7 @@ import styles from './ChatWindow.module.css';
 
 const POLL_MS = 4000;
 const MAX_LENGTH = 2000;
+const COMMENT_PREFIX = 'Комментарий: ';
 
 // "Сегодня", "Вчера" или дата ДД.ММ.ГГ
 const formatDay = (iso) => {
@@ -32,6 +35,32 @@ const withLabels = (message) => ({
 // "2026-10-15" -> "15.10.2026"
 const formatDeadline = (iso) => iso.split('-').reverse().join('.');
 
+// Служебная карточка: первая строка заголовок, «Комментарий: ...» выводится с серой подписью
+function SystemMessage({ message }) {
+	const [title, ...rows] = message.text.split('\n');
+
+	return (
+		<li className={styles.systemMessage}>
+			<p className={styles.systemMessageTitle}>{title}</p>
+			{rows.map((row, index) =>
+				row.startsWith(COMMENT_PREFIX) ? (
+					<p key={index} className={styles.systemMessageRow}>
+						<span className={styles.commentLabel}>Комментарий</span>
+						<span>{row.slice(COMMENT_PREFIX.length)}</span>
+					</p>
+				) : (
+					<p key={index} className={styles.systemMessageText}>
+						{row}
+					</p>
+				),
+			)}
+			<time className={styles.time} dateTime={message.createdAt}>
+				{message.time}
+			</time>
+		</li>
+	);
+}
+
 /**
  * Переписка. onChanged: вызывается после действий, меняющих сделку (например, запуск),
  * чтобы страница заново загрузила данные чата
@@ -46,6 +75,7 @@ export default function ChatWindow({ conversation, onChanged }) {
 	const [loaded, setLoaded] = useState(false);
 	const [loadError, setLoadError] = useState('');
 	const [text, setText] = useState('');
+	const [files, setFiles] = useState([]);
 	const [sending, setSending] = useState(false);
 	const [sendError, setSendError] = useState('');
 	const [pinnedVisible, setPinnedVisible] = useState(true);
@@ -95,15 +125,16 @@ export default function ChatWindow({ conversation, onChanged }) {
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		const value = text.trim();
-		if (!value || sending) return;
+		if ((!value && files.length === 0) || sending) return;
 
 		setSending(true);
 		setSendError('');
 		try {
-			const res = await sendMessage(id, value);
+			const res = await sendMessage(id, value, files);
 			const sent = withLabels(res.data.message);
 			setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
 			setText('');
+			setFiles([]);
 		} catch (err) {
 			setSendError(err.message || 'Не удалось отправить сообщение');
 		} finally {
@@ -118,6 +149,8 @@ export default function ChatWindow({ conversation, onChanged }) {
 			e.currentTarget.form?.requestSubmit();
 		}
 	};
+
+	const removeFile = (index) => setFiles((prev) => prev.filter((_, i) => i !== index));
 
 	const handleStart = async () => {
 		if (starting) return;
@@ -218,12 +251,7 @@ export default function ChatWindow({ conversation, onChanged }) {
 						<Fragment key={message.id}>
 							{newDay && <li className={styles.day}>{message.day}</li>}
 							{message.kind === 'SYSTEM' ? (
-								<li className={styles.systemMessage}>
-									<p className={styles.systemMessageText}>{message.text}</p>
-									<time className={styles.time} dateTime={message.createdAt}>
-										{message.time}
-									</time>
-								</li>
+								<SystemMessage message={message} />
 							) : (
 								<li className={clsx(styles.row, mine ? styles.mine : styles.theirs)}>
 									<img
@@ -232,7 +260,8 @@ export default function ChatWindow({ conversation, onChanged }) {
 										alt=""
 									/>
 									<div className={styles.bubble}>
-										<p className={styles.text}>{message.text}</p>
+										{message.text && <p className={styles.text}>{message.text}</p>}
+										<FileChips items={message.attachments ?? []} className={styles.bubbleFiles} />
 										<time className={styles.time} dateTime={message.createdAt}>
 											{message.time}
 										</time>
@@ -248,26 +277,38 @@ export default function ChatWindow({ conversation, onChanged }) {
 				<p className={styles.closed}>Чат закрыт: заказ уже не в работе</p>
 			) : (
 				<form className={styles.form} onSubmit={handleSubmit}>
-					<textarea
-						className={styles.input}
-						value={text}
-						onChange={(e) => setText(e.target.value)}
-						onKeyDown={handleKeyDown}
-						maxLength={MAX_LENGTH}
-						rows={1}
-						placeholder="Сообщение"
-						aria-label="Сообщение"
-					/>
-					<button
-						type="submit"
-						className={styles.send}
-						disabled={sending || !text.trim()}
-						aria-label="Отправить"
-					>
-						<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-							<path fill="currentColor" d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z" />
-						</svg>
-					</button>
+					<FileChips items={files} onRemove={removeFile} className={styles.formFiles} />
+					<div className={styles.inputRow}>
+						<div className={styles.inputWrap}>
+							<textarea
+								className={styles.input}
+								value={text}
+								onChange={(e) => setText(e.target.value)}
+								onKeyDown={handleKeyDown}
+								maxLength={MAX_LENGTH}
+								rows={1}
+								placeholder="Сообщение"
+								aria-label="Сообщение"
+							/>
+							<AttachButton
+								files={files}
+								onChange={setFiles}
+								onError={setSendError}
+								disabled={sending}
+								className={styles.attach}
+							/>
+						</div>
+						<button
+							type="submit"
+							className={styles.send}
+							disabled={sending || (!text.trim() && files.length === 0)}
+							aria-label="Отправить"
+						>
+							<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+								<path fill="currentColor" d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z" />
+							</svg>
+						</button>
+					</div>
 					{sendError && (
 						<p className={styles.sendError} role="alert">
 							{sendError}

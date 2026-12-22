@@ -1,8 +1,19 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, afterAll, it } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import { prisma, resetDb } from './helpers/db.js';
 import { authHeader, createUser } from './helpers/auth.js';
+import os from 'node:os';
+import path from 'node:path';
+import { readdir, rm } from 'node:fs/promises';
+import sharp from 'sharp';
+
+// Файлы чата в тестах пишутся во временную папку и удаляются в конце
+const attachmentsDir = path.join(os.tmpdir(), `itfreelance-attachments-${process.pid}`);
+process.env.ATTACHMENTS_DIR = attachmentsDir;
+afterAll(() =>
+	rm(attachmentsDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }),
+);
 
 const ORDERS = '/api/v1/orders';
 
@@ -2624,8 +2635,8 @@ const submitStage = (token, orderId, position, body = {}) =>
 const acceptStage = (token, orderId, position) => stagePost(token, orderId, position, 'accept');
 const reviseStage = (token, orderId, position, body = {}) =>
 	stagePost(token, orderId, position, 'revision', body);
-const cancelDealReq = (token, orderId) =>
-	request(app).post(`${ORDERS}/${orderId}/deal/cancel`).set(authHeader(token));
+const cancelDealReq = (token, orderId, body = {}) =>
+	request(app).post(`${ORDERS}/${orderId}/deal/cancel`).set(authHeader(token)).send(body);
 const unassignReq = (token, orderId) =>
 	request(app).post(`${ORDERS}/${orderId}/deal/unassign`).set(authHeader(token));
 
@@ -2651,7 +2662,7 @@ const activeDeal = async () => {
 const balanceOf = async (token) => (await walletOf(token)).body.data.balance;
 
 describe('Безопасная сделка: сдача и приёмка этапов', () => {
-	it('сдача: этап на проверке, карточка с комментарием в чате, уведомление заказчику', async () => {
+	it('сдача: этап на проверке, комментарий в этапе, в чате только короткая карточка', async () => {
 		const { customer, freelancer, order } = await activeDeal();
 
 		const res = await submitStage(freelancer.accessToken, order.id, 1, {
@@ -2659,13 +2670,15 @@ describe('Безопасная сделка: сдача и приёмка эта
 		});
 
 		expect(res.status).toBe(200);
-		expect(res.body.data.deal.stages.map((s) => s.status)).toEqual(['IN_REVIEW', 'WAITING']);
+		const [first] = res.body.data.deal.stages;
+		expect(first.status).toBe('IN_REVIEW');
+		expect(first.submission).toMatchObject({ comment: 'Макеты готовы', attachments: [] });
 		const chats = await conversationsOf(customer.accessToken);
 		const thread = await messagesOf(customer.accessToken, chats.body.data.items[0].id);
 		const last = thread.body.data.items.at(-1);
 		expect(last.kind).toBe('SYSTEM');
 		expect(last.text).toContain('Исполнитель сдал Этап 1');
-		expect(last.text).toContain('Макеты готовы');
+		expect(last.text).not.toContain('Макеты готовы');
 		const notices = await notificationsOf(customer.accessToken);
 		expect(notices.body.data.items[0].type).toBe('STAGE_SUBMITTED');
 	});
@@ -2836,18 +2849,6 @@ describe('Безопасная сделка: прерывание', () => {
 		expect(await balanceOf(customer.accessToken)).toBe(980000);
 	});
 
-	it('пока этап на проверке, прервать нельзя: 409, деньги на месте', async () => {
-		const { customer, freelancer, order } = await activeDeal();
-		await submitStage(freelancer.accessToken, order.id, 1);
-
-		const res = await cancelDealReq(customer.accessToken, order.id);
-
-		expect(res.status).toBe(409);
-		const deal = await prisma.deal.findUnique({ where: { orderId: order.id } });
-		expect(deal).toMatchObject({ status: 'ACTIVE', frozenAmount: 50000 });
-		expect(await balanceOf(customer.accessToken)).toBe(950000);
-	});
-
 	it('до запуска исполнителем тоже можно прервать: резерв возвращается целиком', async () => {
 		const customer = await createCustomer();
 		const freelancer = await createFreelancer();
@@ -2971,5 +2972,369 @@ describe('Безопасная сделка: отмена назначения �
 
 		expect(byFreelancer.status).toBe(403);
 		expect(foreign.status).toBe(404);
+	});
+});
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF');
+const makePng = () =>
+	sharp({ create: { width: 12, height: 12, channels: 3, background: '#ff0000' } })
+		.png()
+		.toBuffer();
+
+const binaryParser = (res, callback) => {
+	const chunks = [];
+	res.on('data', (chunk) => chunks.push(chunk));
+	res.on('end', () => callback(null, Buffer.concat(chunks)));
+};
+const downloadFile = (url) => request(app).get(url).buffer(true).parse(binaryParser);
+
+// Меняет параметры ссылки на файл (проверка подделки)
+const withParams = (url, params) => {
+	const parsed = new URL(url, 'http://localhost');
+	for (const [key, value] of Object.entries(params)) parsed.searchParams.set(key, value);
+	return `${parsed.pathname}${parsed.search}`;
+};
+
+const storedFilesCount = async () => {
+	const entries = await readdir(attachmentsDir, { recursive: true, withFileTypes: true }).catch(
+		() => [],
+	);
+	return entries.filter((entry) => entry.isFile()).length;
+};
+
+const attach = (req, files) => {
+	for (const file of files) {
+		req.attach('files', file.buffer, { filename: file.name, contentType: file.type });
+	}
+	return req;
+};
+const sendWithFiles = (token, conversationId, { text, files = [] }) => {
+	const req = request(app)
+		.post(`/api/v1/conversations/${conversationId}/messages`)
+		.set(authHeader(token));
+	if (text !== undefined) req.field('text', text);
+	return attach(req, files);
+};
+const submitWithFiles = (token, orderId, position, { comment, files = [] }) => {
+	const req = request(app)
+		.post(`${ORDERS}/${orderId}/deal/stages/${position}/submit`)
+		.set(authHeader(token));
+	if (comment !== undefined) req.field('comment', comment);
+	return attach(req, files);
+};
+
+describe('Файлы в чате', () => {
+	it('сообщение с файлом: собеседник видит вложение и скачивает его по подписанной ссылке', async () => {
+		const { customer, freelancer, conversationId } = await startDeal();
+
+		const res = await sendWithFiles(customer.accessToken, conversationId, {
+			text: 'Вот ТЗ',
+			files: [{ name: 'ТЗ проекта.pdf', type: 'application/pdf', buffer: PDF }],
+		});
+
+		expect(res.status).toBe(201);
+		const [file] = res.body.data.message.attachments;
+		expect(file).toMatchObject({
+			name: 'ТЗ проекта.pdf',
+			mimeType: 'application/pdf',
+			size: PDF.length,
+			isImage: false,
+		});
+		expect(file).not.toHaveProperty('storageKey');
+
+		const thread = await messagesOf(freelancer.accessToken, conversationId);
+		const received = humanMessages(thread).at(-1).attachments[0];
+		const downloaded = await downloadFile(received.url);
+		expect(downloaded.status).toBe(200);
+		expect(downloaded.body.equals(PDF)).toBe(true);
+		expect(downloaded.headers['content-type']).toContain('application/pdf');
+		expect(downloaded.headers['x-content-type-options']).toBe('nosniff');
+		expect(downloaded.headers['content-disposition']).toContain('attachment');
+	});
+
+	it('картинка пересобирается в WebP и открывается прямо в браузере', async () => {
+		const { customer, conversationId } = await startDeal();
+
+		const res = await sendWithFiles(customer.accessToken, conversationId, {
+			files: [{ name: 'схема.png', type: 'image/png', buffer: await makePng() }],
+		});
+
+		expect(res.status).toBe(201);
+		const [file] = res.body.data.message.attachments;
+		expect(file).toMatchObject({ name: 'схема.webp', mimeType: 'image/webp', isImage: true });
+		const downloaded = await downloadFile(file.url);
+		expect(downloaded.headers['content-type']).toContain('image/webp');
+		expect(downloaded.headers['content-disposition']).toMatch(/^inline/);
+	});
+
+	it('сообщение из одних файлов разрешено, в списке чатов оно показано как «Вложение»', async () => {
+		const { customer, freelancer, conversationId } = await startDeal();
+
+		const res = await sendWithFiles(customer.accessToken, conversationId, {
+			files: [{ name: 'ТЗ.pdf', type: 'application/pdf', buffer: PDF }],
+		});
+
+		expect(res.status).toBe(201);
+		const list = await conversationsOf(freelancer.accessToken);
+		expect(list.body.data.items[0].lastMessage.text).toBe('Вложение');
+	});
+
+	it('пустое сообщение без файлов: 400', async () => {
+		const { customer, conversationId } = await startDeal();
+
+		const res = await sendWithFiles(customer.accessToken, conversationId, { text: '   ' });
+
+		expect(res.status).toBe(400);
+	});
+
+	it('опасные и неподходящие файлы отклоняются по содержимому: 400, на диск и в базу ничего не попадает', async () => {
+		const { customer, conversationId } = await startDeal();
+		const bad = [
+			{
+				name: 'run.exe',
+				type: 'application/octet-stream',
+				buffer: Buffer.concat([Buffer.from('MZ'), Buffer.alloc(200, 1)]),
+			},
+			{
+				name: 'archive.zip',
+				type: 'application/zip',
+				buffer: Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.alloc(100, 2)]),
+			},
+			{ name: 'fake.pdf', type: 'application/pdf', buffer: Buffer.from('это просто текст') },
+			{
+				name: 'page.png',
+				type: 'image/png',
+				buffer: Buffer.from('<html><script>alert(1)</script></html>'),
+			},
+			{
+				name: 'image.svg',
+				type: 'image/svg+xml',
+				buffer: Buffer.from(
+					'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+				),
+			},
+		];
+		const before = await storedFilesCount();
+
+		for (const file of bad) {
+			const res = await sendWithFiles(customer.accessToken, conversationId, { files: [file] });
+			expect(res.status).toBe(400);
+		}
+
+		expect(await storedFilesCount()).toBe(before);
+		expect(await prisma.message.count({ where: { kind: 'TEXT' } })).toBe(0);
+	});
+
+	it('один плохой файл среди хороших отклоняет всё сообщение, хорошие не остаются на диске', async () => {
+		const { customer, conversationId } = await startDeal();
+		const before = await storedFilesCount();
+
+		const res = await sendWithFiles(customer.accessToken, conversationId, {
+			text: 'Файлы',
+			files: [
+				{ name: 'ТЗ.pdf', type: 'application/pdf', buffer: PDF },
+				{ name: 'run.exe', type: 'application/octet-stream', buffer: Buffer.alloc(50, 'M') },
+			],
+		});
+
+		expect(res.status).toBe(400);
+		expect(await storedFilesCount()).toBe(before);
+		expect(await prisma.message.count({ where: { kind: 'TEXT' } })).toBe(0);
+	});
+
+	it('текст .txt принимается, бинарный файл под видом .txt нет', async () => {
+		const { customer, conversationId } = await startDeal();
+
+		const ok = await sendWithFiles(customer.accessToken, conversationId, {
+			files: [{ name: 'заметки.txt', type: 'text/plain', buffer: Buffer.from('Привет, мир') }],
+		});
+		const binary = await sendWithFiles(customer.accessToken, conversationId, {
+			files: [
+				{
+					name: 'data.txt',
+					type: 'text/plain',
+					buffer: Buffer.concat([Buffer.from('abc'), Buffer.from([0]), Buffer.from('def')]),
+				},
+			],
+		});
+
+		expect(ok.status).toBe(201);
+		expect(ok.body.data.message.attachments[0].mimeType).toBe('text/plain');
+		expect(binary.status).toBe(400);
+	});
+
+	it('лимиты: больше пяти файлов или файл больше 10 МБ: 400, ничего не сохраняется', async () => {
+		const { customer, conversationId } = await startDeal();
+		const before = await storedFilesCount();
+
+		const many = await sendWithFiles(customer.accessToken, conversationId, {
+			files: Array.from({ length: 6 }, (_, index) => ({
+				name: `ТЗ-${index}.pdf`,
+				type: 'application/pdf',
+				buffer: PDF,
+			})),
+		});
+		const huge = await sendWithFiles(customer.accessToken, conversationId, {
+			files: [
+				{ name: 'big.txt', type: 'text/plain', buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 'a') },
+			],
+		});
+
+		expect(many.status).toBe(400);
+		expect(huge.status).toBe(400);
+		expect(await storedFilesCount()).toBe(before);
+	});
+
+	it('путь в имени файла отбрасывается', async () => {
+		const { customer, conversationId } = await startDeal();
+
+		const res = await sendWithFiles(customer.accessToken, conversationId, {
+			files: [{ name: '../../evil.pdf', type: 'application/pdf', buffer: PDF }],
+		});
+
+		expect(res.status).toBe(201);
+		expect(res.body.data.message.attachments[0].name).toBe('evil.pdf');
+	});
+
+	it('чат закрыт: файлы не принимаются (409) и на диск не пишутся', async () => {
+		const { customer, order, conversationId } = await startDeal();
+		await prisma.order.update({ where: { id: order.id }, data: { status: 'COMPLETED' } });
+		const before = await storedFilesCount();
+
+		const res = await sendWithFiles(customer.accessToken, conversationId, {
+			files: [{ name: 'ТЗ.pdf', type: 'application/pdf', buffer: PDF }],
+		});
+
+		expect(res.status).toBe(409);
+		expect(await storedFilesCount()).toBe(before);
+	});
+
+	it('посторонний прикрепить файл к чужому чату не может: 404', async () => {
+		const { conversationId } = await startDeal();
+		const stranger = await createFreelancer('stranger@example.com');
+		const before = await storedFilesCount();
+
+		const res = await sendWithFiles(stranger.accessToken, conversationId, {
+			files: [{ name: 'ТЗ.pdf', type: 'application/pdf', buffer: PDF }],
+		});
+
+		expect(res.status).toBe(404);
+		expect(await storedFilesCount()).toBe(before);
+	});
+
+	it('ссылку нельзя подделать: чужой пользователь, подпись, срок и отсутствие параметров дают 403', async () => {
+		const { customer, conversationId } = await startDeal();
+		const stranger = await createFreelancer('stranger@example.com');
+		const sent = await sendWithFiles(customer.accessToken, conversationId, {
+			files: [{ name: 'ТЗ.pdf', type: 'application/pdf', buffer: PDF }],
+		});
+		const { url } = sent.body.data.message.attachments[0];
+
+		const asStranger = await downloadFile(withParams(url, { u: stranger.id }));
+		const badSignature = await downloadFile(withParams(url, { s: 'x'.repeat(43) }));
+		const expired = await downloadFile(withParams(url, { e: '1000' }));
+		const bare = await downloadFile(url.split('?')[0]);
+
+		for (const res of [asStranger, badSignature, expired, bare]) {
+			expect(res.status).toBe(403);
+		}
+		expect((await downloadFile(url)).status).toBe(200);
+	});
+});
+
+describe('Сдача этапа: комментарий и файлы в панели этапов', () => {
+	it('комментарий и файл лежат в этапе и скачиваются заказчиком, в чате их нет', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+
+		const res = await submitWithFiles(freelancer.accessToken, order.id, 1, {
+			comment: 'Ссылка на git',
+			files: [{ name: 'Document.pdf', type: 'application/pdf', buffer: PDF }],
+		});
+
+		expect(res.status).toBe(200);
+		const dealRes = await dealOf(customer.accessToken, order.id);
+		const [stage] = dealRes.body.data.deal.stages;
+		expect(stage.status).toBe('IN_REVIEW');
+		expect(stage.submission.comment).toBe('Ссылка на git');
+		expect(stage.submission.attachments[0]).toMatchObject({ name: 'Document.pdf' });
+		const downloaded = await downloadFile(stage.submission.attachments[0].url);
+		expect(downloaded.body.equals(PDF)).toBe(true);
+
+		const chats = await conversationsOf(customer.accessToken);
+		const conversationId = chats.body.data.items[0].id;
+		const thread = await messagesOf(customer.accessToken, conversationId);
+		expect(
+			thread.body.data.items.every(
+				(message) => !message.text.includes('Ссылка на git') && message.attachments.length === 0,
+			),
+		).toBe(true);
+		const detail = await chatDetail(customer.accessToken, conversationId);
+		expect(detail.body.data.conversation.deal.stages[0].submission.comment).toBe('Ссылка на git');
+	});
+
+	it('после доработки в этапе показана последняя сдача', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitWithFiles(freelancer.accessToken, order.id, 1, { comment: 'Первая версия' });
+		await reviseStage(customer.accessToken, order.id, 1, { comment: 'Поправьте шрифты' });
+
+		const res = await submitWithFiles(freelancer.accessToken, order.id, 1, { comment: 'Исправил' });
+
+		expect(res.body.data.deal.stages[0].submission.comment).toBe('Исправил');
+		expect(await prisma.stageSubmission.count()).toBe(2);
+	});
+
+	it('сдача с неподходящим файлом: 400, этап остаётся в работе, файл не сохраняется', async () => {
+		const { freelancer, order } = await activeDeal();
+		const before = await storedFilesCount();
+
+		const res = await submitWithFiles(freelancer.accessToken, order.id, 1, {
+			comment: 'Готово',
+			files: [{ name: 'run.exe', type: 'application/octet-stream', buffer: Buffer.alloc(80, 'M') }],
+		});
+
+		expect(res.status).toBe(400);
+		const stage = await prisma.dealStage.findFirst({ where: { position: 1 } });
+		expect(stage.status).toBe('IN_PROGRESS');
+		expect(await storedFilesCount()).toBe(before);
+	});
+
+	it('сдача вне очереди или заказчиком: файлы не остаются на диске', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		const before = await storedFilesCount();
+		const file = { name: 'Document.pdf', type: 'application/pdf', buffer: PDF };
+
+		const outOfOrder = await submitWithFiles(freelancer.accessToken, order.id, 2, {
+			files: [file],
+		});
+		const byCustomer = await submitWithFiles(customer.accessToken, order.id, 1, { files: [file] });
+
+		expect(outOfOrder.status).toBe(409);
+		expect(byCustomer.status).toBe(403);
+		expect(await storedFilesCount()).toBe(before);
+	});
+});
+
+describe('Безопасная сделка: «Отклонить» сданный этап', () => {
+	it('без причины 400 и деньги на месте, с причиной сделка прервана и резерв возвращён', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitStage(freelancer.accessToken, order.id, 1);
+
+		const withoutReason = await cancelDealReq(customer.accessToken, order.id);
+		const deal = await prisma.deal.findUnique({ where: { orderId: order.id } });
+		const withReason = await cancelDealReq(customer.accessToken, order.id, {
+			comment: 'Не соответствует ТЗ',
+		});
+
+		expect(withoutReason.status).toBe(400);
+		expect(deal).toMatchObject({ status: 'ACTIVE', frozenAmount: 50000 });
+		expect(withReason.status).toBe(200);
+		expect(await balanceOf(customer.accessToken)).toBe(1_000_000);
+		expect(await balanceOf(freelancer.accessToken)).toBe(0);
+		const chats = await conversationsOf(customer.accessToken);
+		const thread = await messagesOf(customer.accessToken, chats.body.data.items[0].id);
+		const last = thread.body.data.items.at(-1);
+		expect(last.text).toContain('Не соответствует ТЗ');
+		expect(last.text).toContain('возвращены заказчику');
+		const notices = await notificationsOf(freelancer.accessToken);
+		expect(notices.body.data.items[0].type).toBe('DEAL_CANCELLED');
 	});
 });

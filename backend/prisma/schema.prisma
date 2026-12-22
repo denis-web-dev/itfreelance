@@ -46,6 +46,7 @@ model User {
   conversationsAsFreelancer Conversation[] @relation("ConversationFreelancer")
   messages                  Message[]
   passwordResetTokens PasswordResetToken[]
+  attachments Attachment[] @relation("AttachmentUploader")
 
   @@map("users")
 }
@@ -245,6 +246,7 @@ model Conversation {
   customerHiddenAt   DateTime? // заказчик убрал чат из списка у себя
   freelancerHiddenAt DateTime? // исполнитель убрал чат из списка у себя
   messages      Message[]
+  attachments Attachment[]
 
   @@index([customerId, lastMessageAt])
   @@index([freelancerId, lastMessageAt])
@@ -261,6 +263,7 @@ model Message {
   kind           MessageKind  @default(TEXT) // TEXT: обычное, SYSTEM: служебное сообщение о сделке
   createdAt      DateTime     @default(now())
   readAt         DateTime? // когда прочитал получатель
+  attachments Attachment[]
 
   @@index([conversationId, createdAt])
   @@map("messages")
@@ -340,6 +343,7 @@ model DealStage {
   amount   Int
   status   StageStatus @default(WAITING)
   feeAmount Int         @default(0) // комиссия платформы с этого этапа, ₽
+  submissions StageSubmission[]
 
   @@unique([dealId, position])
   @@map("deal_stages")
@@ -367,4 +371,38 @@ model WalletTransaction {
 
   @@index([userId, createdAt])
   @@map("wallet_transactions")
+}
+// Сдача этапа исполнителем: комментарий и файлы. Показывается в панели этапов
+model StageSubmission {
+  id          String       @id @default(cuid())
+  stageId     String
+  stage       DealStage    @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  comment     String?      @db.VarChar(1000)
+  createdAt   DateTime     @default(now())
+  attachments Attachment[]
+
+  @@index([stageId, createdAt])
+  @@map("stage_submissions")
+}
+
+// Файл в чате: либо вложение сообщения, либо вложение сдачи этапа. Сам файл лежит на диске под storageKey
+model Attachment {
+  id             String           @id @default(cuid())
+  conversationId String
+  conversation   Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  uploaderId     String
+  uploader       User             @relation("AttachmentUploader", fields: [uploaderId], references: [id], onDelete: Cascade)
+  messageId      String?
+  message        Message?         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  submissionId   String?
+  submission     StageSubmission? @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  originalName   String           @db.VarChar(120)
+  mimeType       String           @db.VarChar(100)
+  size           Int
+  storageKey     String           @unique
+  createdAt      DateTime         @default(now())
+
+  @@index([messageId])
+  @@index([submissionId])
+  @@map("attachments")
 }

@@ -95,8 +95,13 @@ export const getRejectedOrders = (params, { signal } = {}) =>
 const stagePath = (orderId, position, action) =>
 	`${BASE}/${encodeURIComponent(orderId)}/deal/stages/${position}/${action}`;
 
-export const submitStage = (orderId, position, comment) =>
-	authRequest(stagePath(orderId, position, 'submit'), { method: 'POST', body: { comment } });
+// Сдача этапа: комментарий и файлы уходят как multipart
+export const submitStage = (orderId, position, { comment = '', files = [] } = {}) => {
+	const form = new FormData();
+	form.append('comment', comment);
+	for (const file of files) form.append('files', file);
+	return authRequest(stagePath(orderId, position, 'submit'), { method: 'POST', body: form });
+};
 
 export const acceptStage = (orderId, position) =>
 	authRequest(stagePath(orderId, position, 'accept'), { method: 'POST' });
@@ -104,8 +109,12 @@ export const acceptStage = (orderId, position) =>
 export const requestRevision = (orderId, position, comment) =>
 	authRequest(stagePath(orderId, position, 'revision'), { method: 'POST', body: { comment } });
 
-export const cancelDeal = (orderId) =>
-	authRequest(`${BASE}/${encodeURIComponent(orderId)}/deal/cancel`, { method: 'POST' });
+// «Прервать сделку» (без причины) и «Отклонить» (с причиной)
+export const cancelDeal = (orderId, comment) =>
+	authRequest(`${BASE}/${encodeURIComponent(orderId)}/deal/cancel`, {
+		method: 'POST',
+		body: { comment },
+	});
 
 export const unassignExecutor = (orderId) =>
 	authRequest(`${BASE}/${encodeURIComponent(orderId)}/deal/unassign`, { method: 'POST' });
