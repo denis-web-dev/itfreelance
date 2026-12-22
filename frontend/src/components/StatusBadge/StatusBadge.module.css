@@ -21,3 +21,15 @@
 .total {
 	color: #b0b0b0;
 }
+
+@media (max-width: 480px) {
+	.badge {
+		gap: 6px;
+		font-size: 14px;
+	}
+
+	.icon {
+		width: 20px;
+		height: 20px;
+	}
+}

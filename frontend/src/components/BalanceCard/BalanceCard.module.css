@@ -89,3 +89,29 @@
 	background: #1a1a1a;
 	color: #fff;
 }
+
+@media (max-width: 1024px) {
+	.amount {
+		font-size: 32px;
+	}
+}
+
+@media (max-width: 480px) {
+	.card {
+		padding: 20px;
+		border-radius: 20px;
+	}
+
+	.amount {
+		font-size: 28px;
+	}
+
+	/* форма пополнения встаёт в столбец, кнопка на всю ширину */
+	.form {
+		flex-direction: column;
+	}
+
+	.apply {
+		width: 100%;
+	}
+}

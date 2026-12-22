@@ -315,3 +315,14 @@
 		padding: 12px 14px;
 	}
 }
+@media (max-width: 480px) {
+	/* кнопка запуска сделки на всю ширину карточки */
+	.startBtn {
+		width: 100%;
+		padding: 0 16px;
+	}
+
+	.systemMessage {
+		max-width: 100%;
+	}
+}
