@@ -35,7 +35,7 @@
 	margin: 0;
 }
 
-.block-bg-close-btn {
+.block-bg-close-btn-entrance {
 	position: absolute;
 	right: 0;
 	top: 34px;
@@ -256,7 +256,7 @@ input:not(:placeholder-shown) + label + .form__star {
 		font-size: 72px;
 	}
 
-	.block-bg-close-btn {
+	.block-bg-close-btn-entrance {
 		right: 0;
 		top: 34px;
 	}
@@ -291,7 +291,7 @@ input:not(:placeholder-shown) + label + .form__star {
 		margin-top: 0;
 	}
 
-	.block-bg__close-btn {
+	.block-bg-close-btn-entrance {
 		right: -2px;
 		top: 19px;
 		padding-top: 3px;
@@ -354,7 +354,7 @@ input:not(:placeholder-shown) + label + .form__star {
 		line-height: 1;
 	}
 
-	.block-bg__close-btn {
+	.block-bg-close-btn-entrance {
 		right: -6px;
 		top: 13px;
 		padding-top: 3px;
@@ -445,7 +445,7 @@ input:not(:placeholder-shown) + label + .form__star {
 		display: none;
 	}
 
-	.block-bg-close-btn {
+	.block-bg-close-btn-entrance {
 		right: 10px;
 		top: 10px;
 		padding-top: 0;
@@ -481,6 +481,7 @@ input:not(:placeholder-shown) + label + .form__star {
 	}
 
 	.consent-wrapper {
+		margin-right: auto;
 		width: 100%;
 	}
 
@@ -497,15 +498,16 @@ input:not(:placeholder-shown) + label + .form__star {
 	}
 
 	.form__forgot-password {
-		position: static;
+		position: absolute;
 		bottom: auto;
-		margin-top: 0;
+		margin-top: 185px;
+		left: 95px;
 	}
 
 	.account__link-entrance {
-		position: static;
+		position: absolute;
 		top: auto;
-		margin-top: 24px;
+		bottom: 22px;
 		justify-content: center;
 		width: 100%;
 	}
@@ -520,7 +522,7 @@ input:not(:placeholder-shown) + label + .form__star {
 	}
 }
 
-/* @media (max-width: 320px) {
+@media (max-width: 320px) {
 		.container {
 			padding: 10px;
 		}
@@ -608,4 +610,4 @@ input:not(:placeholder-shown) + label + .form__star {
 				font-size: 13px;
 			}
 		}
-	} */
+	}

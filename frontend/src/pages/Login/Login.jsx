@@ -80,7 +80,7 @@ function Login() {
 					<CloseButton
 						size="medium"
 						variant="dark"
-						className={styles['block-bg-close-btn']}
+						className={styles['block-bg-close-btn-entrance']}
 						ariaLabel="Закрыть"
 					/>
 
