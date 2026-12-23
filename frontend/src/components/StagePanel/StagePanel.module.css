@@ -238,6 +238,44 @@
 	}
 }
 
+@media (max-width: 700px) {
+	.panel {
+		padding: 0;
+		border-radius: 0;
+		background: transparent;
+	}
+
+	.heading,
+	.reviewLink {
+		padding: 0 4px;
+	}
+
+	.stages {
+		flex-direction: row;
+		gap: 12px;
+		padding-bottom: 8px;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	.stages::before {
+		display: none;
+	}
+
+	.stage {
+		flex: 0 0 86%;
+		padding: 16px;
+		border-radius: 20px;
+		background: #ebebeb;
+		scroll-snap-align: start;
+	}
+
+	.stageBody {
+		padding-left: 0;
+	}
+}
+
 @media (max-width: 480px) {
 	.panel {
 		padding: 20px 16px;
@@ -250,10 +288,6 @@
 
 	.stageBadge {
 		font-size: 17px;
-	}
-
-	.stageBody {
-		padding-left: 30px;
 	}
 
 	.linkRow {

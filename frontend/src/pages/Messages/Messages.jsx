@@ -140,6 +140,8 @@ export default function Messages() {
 					<ProfileHeader theme="dark" />
 
 					<main className={styles.shell}>
+						<h1 className={styles.title}>Чаты</h1>
+
 						<div className={styles.search}>
 							<svg
 								className={styles.searchIcon}
@@ -163,11 +165,7 @@ export default function Messages() {
 								maxLength={100}
 							/>
 						</div>
-
-						<div className={styles.headRow}>
-							<h1 className={styles.title}>Чаты</h1>
-							{!loading && !error && <span className={styles.count}>Найдено: {items.length}</span>}
-						</div>
+						{!loading && !error && <p className={styles.count}>Найдено: {items.length}</p>}
 
 						{(loading || orderParam) && !error && (
 							<p className={styles.status}>{orderParam ? 'Открываем чат...' : 'Загрузка...'}</p>

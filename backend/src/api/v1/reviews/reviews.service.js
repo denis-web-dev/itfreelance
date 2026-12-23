@@ -105,28 +105,48 @@ export const listUserReviews = async (targetId, { page, limit }) => {
 	});
 	if (!user) throw ApiError.notFound('Пользователь не найден');
 
-	const [total, rows] = await Promise.all([
-		prisma.review.count({ where: { targetId } }),
-		prisma.review.findMany({
-			where: { targetId },
-			orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-			skip: (page - 1) * limit,
-			take: limit,
-			select: {
-				id: true,
-				rating: true,
-				text: true,
-				createdAt: true,
-				author: {
-					select: {
-						id: true,
-						profile: { select: { fullName: true, companyName: true, avatarUrl: true } },
+		const [profile, total, rows] = await Promise.all([
+			prisma.profile.findUnique({ where: { userId: targetId }, select: { ratingAvg: true } }),
+			prisma.review.count({ where: { targetId } }),
+			prisma.review.findMany({
+				where: { targetId },
+				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+				skip: (page - 1) * limit,
+				take: limit,
+				select: {
+					id: true,
+					rating: true,
+					text: true,
+					createdAt: true,
+					author: {
+						select: {
+							id: true,
+							profile: { select: { fullName: true, companyName: true, avatarUrl: true } },
+						},
 					},
+					deal: { select: { order: { select: { title: true } } } },
 				},
-				deal: { select: { order: { select: { title: true } } } },
-			},
-		}),
-	]);
+			}),
+		]);
+
+		return {
+			average: profile?.ratingAvg ?? null,
+			items: rows.map((row) => ({
+				id: row.id,
+				rating: row.rating,
+				text: row.text,
+				createdAt: row.createdAt,
+				orderTitle: row.deal.order.title,
+				author: {
+					id: row.author.id,
+					name: personName(row.author),
+					avatarUrl: row.author.profile?.avatarUrl ?? null,
+				},
+			})),
+			total,
+			page,
+			pages: Math.ceil(total / limit),
+		};
 
 	return {
 		items: rows.map((row) => ({
