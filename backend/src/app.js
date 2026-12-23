@@ -13,6 +13,7 @@ import { swaggerUi, specs } from './config/swagger.js';
 import { uploadsDir } from './lib/storage.js';
 import walletRoutes from './api/v1/wallet/wallet.routes.js';
 import filesRoutes from './api/v1/files/files.routes.js';
+import reviewsRoutes from './api/v1/reviews/reviews.routes.js';
 
 const app = express();
 
@@ -46,6 +47,7 @@ app.use('/api/v1/conversations', conversationsRoutes);
 app.use('/api/v1/orders', ordersRoutes);
 app.use('/api/v1/wallet', walletRoutes);
 app.use('/api/v1/files', filesRoutes);
+app.use('/api/v1/reviews', reviewsRoutes);
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 

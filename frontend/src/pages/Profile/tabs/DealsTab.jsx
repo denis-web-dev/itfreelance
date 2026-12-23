@@ -7,6 +7,7 @@ import CreateOrderModal from '../../../components/CreateOrderModal/CreateOrderMo
 import OrderCard from '../../../components/OrderCard/OrderCard';
 import Pagination from '../../../components/Pagination/Pagination';
 import { getAssignedOrders, getMyOrders, getRejectedOrders } from '../../../services/ordersApi';
+import ReviewModal from '../../../components/ReviewModal/ReviewModal';
 import styles from './Tabs.module.css';
 
 const SUBTABS = {
@@ -59,6 +60,7 @@ export default function DealsTab() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState('');
 	const [isCreateOpen, setCreateOpen] = useState(false);
+	const [reviewOrder, setReviewOrder] = useState(null);
 	// Сообщение может прийти со страницы заказа (после удаления и других действий)
 	const [notice, setNotice] = useState(location.state?.notice ?? '');
 
@@ -155,6 +157,7 @@ export default function DealsTab() {
 									onFreeze={(id) =>
 										navigate(`/orders/${id}`, { state: { freeze: true, freezeStep: 'pay' } })
 									}
+									onReview={setReviewOrder}
 								/>
 							))}
 						</div>
@@ -169,6 +172,16 @@ export default function DealsTab() {
 
 			{isCreateOpen && (
 				<CreateOrderModal onClose={() => setCreateOpen(false)} onCreated={handleCreated} />
+			)}
+			{reviewOrder && (
+				<ReviewModal
+					orderId={reviewOrder.id}
+					partnerName={
+						isCustomer ? (reviewOrder.executor?.name ?? 'исполнителем') : reviewOrder.customer.name
+					}
+					onClose={() => setReviewOrder(null)}
+					onChanged={() => setReloadKey((key) => key + 1)}
+				/>
 			)}
 		</section>
 	);

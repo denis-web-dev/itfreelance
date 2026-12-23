@@ -2405,6 +2405,7 @@ describe('Безопасная сделка: выбор исполнителя',
 			status: 'AWAITING_FUNDS',
 			stagesTotal: 1,
 			currentStage: { position: 1, status: 'WAITING' },
+			reviewed: { byCustomer: false, byFreelancer: false },
 		});
 		expect(detail.body.data.order.deal.status).toBe('AWAITING_FUNDS');
 	});
@@ -2604,6 +2605,7 @@ describe('Безопасная сделка: запуск исполнителе
 			status: 'ACTIVE',
 			stagesTotal: 2,
 			currentStage: { position: 1, status: 'IN_PROGRESS' },
+			reviewed: { byCustomer: false, byFreelancer: false },
 		};
 		expect(mine.body.data.items[0].deal).toEqual(expected);
 		expect(assigned.body.data.items[0].deal).toEqual(expected);
@@ -2641,9 +2643,9 @@ const unassignReq = (token, orderId) =>
 	request(app).post(`${ORDERS}/${orderId}/deal/unassign`).set(authHeader(token));
 
 // Сделка в работе: два этапа (20 000 и 30 000), средства зарезервированы, исполнитель её запустил
-const activeDeal = async () => {
-	const customer = await createCustomer();
-	const freelancer = await createFreelancer();
+const activeDeal = async ({ customer: existingCustomer, freelancerEmail } = {}) => {
+	const customer = existingCustomer ?? (await createCustomer());
+	const freelancer = await createFreelancer(freelancerEmail);
 	const order = await insertOrder(customer.id, { title: 'Заказ с этапами', budget: 50000 });
 	await prisma.orderStage.createMany({
 		data: [
@@ -3336,5 +3338,298 @@ describe('Безопасная сделка: «Отклонить» сданны
 		expect(last.text).toContain('возвращены заказчику');
 		const notices = await notificationsOf(freelancer.accessToken);
 		expect(notices.body.data.items[0].type).toBe('DEAL_CANCELLED');
+	});
+});
+const reviewReq = (token, orderId, body) =>
+	request(app).post(`${ORDERS}/${orderId}/deal/review`).set(authHeader(token)).send(body);
+const dealReviewsReq = (token, orderId) =>
+	request(app).get(`${ORDERS}/${orderId}/deal/reviews`).set(authHeader(token));
+const reviewsAbout = (token, userId, query = {}) =>
+	request(app).get(`/api/v1/reviews/user/${userId}`).set(authHeader(token)).query(query);
+const withdrawReq = (token, amount) =>
+	request(app).post('/api/v1/wallet/demo-withdraw').set(authHeader(token)).send({ amount });
+const profileOf = (userId) => prisma.profile.findUnique({ where: { userId } });
+
+// Сделка, пройденная до конца: оба этапа приняты
+const completedDeal = async (options) => {
+	const ctx = await activeDeal(options);
+	const { customer, freelancer, order } = ctx;
+	await submitStage(freelancer.accessToken, order.id, 1);
+	await acceptStage(customer.accessToken, order.id, 1);
+	await submitStage(freelancer.accessToken, order.id, 2);
+	await acceptStage(customer.accessToken, order.id, 2);
+	return ctx;
+};
+
+describe('Отзывы и рейтинг', () => {
+	it('заказчик оценивает исполнителя: рейтинг профиля обновляется, исполнитель получает уведомление', async () => {
+		const { customer, freelancer, order } = await completedDeal();
+
+		const res = await reviewReq(customer.accessToken, order.id, {
+			rating: 5,
+			text: 'Отличная работа',
+		});
+
+		expect(res.status).toBe(201);
+		expect(res.body.data.reviews).toMatchObject({
+			canReview: false,
+			mine: { rating: 5, text: 'Отличная работа' },
+			theirs: null,
+		});
+		expect(await profileOf(freelancer.id)).toMatchObject({ ratingAvg: 5, ratingCount: 1 });
+		const notices = await notificationsOf(freelancer.accessToken);
+		expect(notices.body.data.items[0]).toMatchObject({
+			type: 'REVIEW_RECEIVED',
+			body: 'Заказ с этапами',
+		});
+	});
+
+	it('исполнитель оценивает заказчика, и каждый видит отзыв другого', async () => {
+		const { customer, freelancer, order } = await completedDeal();
+		await reviewReq(customer.accessToken, order.id, { rating: 4, text: 'Хорошо' });
+		await reviewReq(freelancer.accessToken, order.id, { rating: 5 });
+
+		const forFreelancer = await dealReviewsReq(freelancer.accessToken, order.id);
+		const forCustomer = await dealReviewsReq(customer.accessToken, order.id);
+
+		expect(forFreelancer.body.data.reviews).toMatchObject({
+			canReview: false,
+			mine: { rating: 5, text: null },
+			theirs: { rating: 4, text: 'Хорошо' },
+		});
+		expect(forCustomer.body.data.reviews.theirs.rating).toBe(5);
+		expect(await profileOf(customer.id)).toMatchObject({ ratingAvg: 5, ratingCount: 1 });
+	});
+
+	it('рейтинг это среднее по всем отзывам', async () => {
+		const first = await completedDeal();
+		const second = await completedDeal({
+			customer: first.customer,
+			freelancerEmail: 'second@example.com',
+		});
+
+		await reviewReq(first.freelancer.accessToken, first.order.id, { rating: 5 });
+		await reviewReq(second.freelancer.accessToken, second.order.id, { rating: 2 });
+
+		expect(await profileOf(first.customer.id)).toMatchObject({ ratingAvg: 3.5, ratingCount: 2 });
+	});
+
+	it('оценки пришли одновременно: ни одна не теряется', async () => {
+		const first = await completedDeal();
+		const second = await completedDeal({
+			customer: first.customer,
+			freelancerEmail: 'second@example.com',
+		});
+
+		await Promise.all([
+			reviewReq(first.freelancer.accessToken, first.order.id, { rating: 5 }),
+			reviewReq(second.freelancer.accessToken, second.order.id, { rating: 1 }),
+		]);
+
+		expect(await profileOf(first.customer.id)).toMatchObject({ ratingAvg: 3, ratingCount: 2 });
+	});
+
+	it('рейтинг заказчика работает в фильтре заказов', async () => {
+		const { customer, freelancer, order } = await completedDeal();
+		await reviewReq(freelancer.accessToken, order.id, { rating: 5 });
+		await insertOrder(customer.id, { title: 'Новый заказ' });
+		const watcher = await createFreelancer('watcher@example.com');
+
+		const rated = await listOrders(watcher.accessToken, { minRating: 4.5 });
+
+		expect(rated.body.data.items.map((item) => item.title)).toEqual(['Новый заказ']);
+		expect(rated.body.data.items[0].customer.rating).toBe(5);
+	});
+
+	it('повторный отзыв: 409, рейтинг не меняется; одновременные: проходит один', async () => {
+		const { customer, freelancer, order } = await completedDeal();
+
+		const [first, second] = await Promise.all([
+			reviewReq(customer.accessToken, order.id, { rating: 5 }),
+			reviewReq(customer.accessToken, order.id, { rating: 1 }),
+		]);
+		const again = await reviewReq(customer.accessToken, order.id, { rating: 3 });
+
+		expect([first.status, second.status].sort()).toEqual([201, 409]);
+		expect(again.status).toBe(409);
+		expect(await prisma.review.count()).toBe(1);
+		expect((await profileOf(freelancer.id)).ratingCount).toBe(1);
+	});
+
+	it('до завершения сделки отзыв оставить нельзя: 409', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+
+		const byCustomer = await reviewReq(customer.accessToken, order.id, { rating: 5 });
+		const byFreelancer = await reviewReq(freelancer.accessToken, order.id, { rating: 5 });
+		const state = await dealReviewsReq(customer.accessToken, order.id);
+
+		expect(byCustomer.status).toBe(409);
+		expect(byFreelancer.status).toBe(409);
+		expect(state.body.data.reviews.canReview).toBe(false);
+	});
+
+	it('по прерванной сделке отзыв оставить нельзя: 409', async () => {
+		const { customer, order } = await activeDeal();
+		await cancelDealReq(customer.accessToken, order.id);
+
+		const res = await reviewReq(customer.accessToken, order.id, { rating: 1 });
+
+		expect(res.status).toBe(409);
+	});
+
+	it('посторонний: 404, без токена: 401', async () => {
+		const { order } = await completedDeal();
+		const stranger = await createFreelancer('stranger@example.com');
+
+		const foreign = await reviewReq(stranger.accessToken, order.id, { rating: 5 });
+		const foreignRead = await dealReviewsReq(stranger.accessToken, order.id);
+		const anonymous = await request(app)
+			.post(`${ORDERS}/${order.id}/deal/review`)
+			.send({ rating: 5 });
+
+		expect(foreign.status).toBe(404);
+		expect(foreignRead.status).toBe(404);
+		expect(anonymous.status).toBe(401);
+		expect(await prisma.review.count()).toBe(0);
+	});
+
+	it('некорректная оценка или слишком длинный текст: 400', async () => {
+		const { customer, order } = await completedDeal();
+
+		for (const body of [
+			{ rating: 0 },
+			{ rating: 6 },
+			{ rating: 4.5 },
+			{ rating: '5' },
+			{},
+			{ rating: 5, text: 'я'.repeat(1001) },
+		]) {
+			const res = await reviewReq(customer.accessToken, order.id, body);
+			expect(res.status).toBe(400);
+		}
+		expect(await prisma.review.count()).toBe(0);
+	});
+
+	it('сразу после завершения сделки отзыв можно оставить', async () => {
+		const { customer, order } = await completedDeal();
+
+		const res = await dealReviewsReq(customer.accessToken, order.id);
+
+		expect(res.body.data.reviews).toMatchObject({
+			canReview: true,
+			mine: null,
+			theirs: null,
+			partnerName: 'Иван Петров',
+		});
+	});
+
+	it('в списках видно, кто оставил отзыв', async () => {
+		const { customer, order } = await completedDeal();
+		await reviewReq(customer.accessToken, order.id, { rating: 5 });
+
+		const mine = await listMine(customer.accessToken);
+
+		expect(mine.body.data.items[0].deal.reviewed).toEqual({
+			byCustomer: true,
+			byFreelancer: false,
+		});
+	});
+
+	it('отзывы о пользователе для профиля: новые сверху, постраничные', async () => {
+		const first = await completedDeal();
+		const second = await completedDeal({
+			customer: first.customer,
+			freelancerEmail: 'second@example.com',
+		});
+		await reviewReq(first.freelancer.accessToken, first.order.id, { rating: 5, text: 'Первый' });
+		await reviewReq(second.freelancer.accessToken, second.order.id, { rating: 2, text: 'Второй' });
+		const watcher = await createFreelancer('watcher@example.com');
+
+		const all = await reviewsAbout(watcher.accessToken, first.customer.id);
+		const paged = await reviewsAbout(watcher.accessToken, first.customer.id, { limit: 1, page: 2 });
+
+		expect(all.status).toBe(200);
+		expect(all.body.data.total).toBe(2);
+		expect(all.body.data.items.map((item) => item.text)).toEqual(['Второй', 'Первый']);
+		expect(all.body.data.items[0]).toMatchObject({
+			rating: 2,
+			orderTitle: 'Заказ с этапами',
+			author: { name: 'Иван Петров' },
+		});
+		expect(paged.body.data).toMatchObject({ page: 2, pages: 2 });
+		expect(paged.body.data.items.map((item) => item.text)).toEqual(['Первый']);
+	});
+
+	it('отзывы о несуществующем пользователе: 404, без токена: 401, плохая страница: 400', async () => {
+		const customer = await createCustomer();
+
+		const missing = await reviewsAbout(customer.accessToken, 'no-such-user');
+		const anonymous = await request(app).get('/api/v1/reviews/user/any');
+		const badPage = await reviewsAbout(customer.accessToken, customer.id, { page: 0 });
+
+		expect(missing.status).toBe(404);
+		expect(anonymous.status).toBe(401);
+		expect(badPage.status).toBe(400);
+	});
+});
+
+describe('/wallet: демо-вывод исполнителя', () => {
+	it('исполнитель выводит деньги: баланс уменьшается, операция в журнале', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitStage(freelancer.accessToken, order.id, 1);
+		await acceptStage(customer.accessToken, order.id, 1); // 20 000 исполнителю
+
+		const res = await withdrawReq(freelancer.accessToken, 15000);
+
+		expect(res.status).toBe(200);
+		expect(res.body.data.balance).toBe(5000);
+		const wallet = await walletOf(freelancer.accessToken);
+		expect(wallet.body.data.transactions[0]).toMatchObject({
+			type: 'WITHDRAW',
+			amount: 15000,
+			balanceAfter: 5000,
+		});
+	});
+
+	it('больше, чем на балансе: 409, баланс не меняется', async () => {
+		const { freelancer } = await activeDeal();
+
+		const res = await withdrawReq(freelancer.accessToken, 100);
+
+		expect(res.status).toBe(409);
+		expect(await balanceOf(freelancer.accessToken)).toBe(0);
+	});
+
+	it('два вывода одновременно не уводят баланс в минус', async () => {
+		const { customer, freelancer, order } = await activeDeal();
+		await submitStage(freelancer.accessToken, order.id, 1);
+		await acceptStage(customer.accessToken, order.id, 1);
+
+		const [first, second] = await Promise.all([
+			withdrawReq(freelancer.accessToken, 15000),
+			withdrawReq(freelancer.accessToken, 15000),
+		]);
+
+		expect([first.status, second.status].sort()).toEqual([200, 409]);
+		expect(await balanceOf(freelancer.accessToken)).toBe(5000);
+	});
+
+	it('заказчик выводить не может: 403, суммы вне пределов: 400, демо выключено: 403', async () => {
+		const { customer, freelancer } = await activeDeal();
+
+		const byCustomer = await withdrawReq(customer.accessToken, 1000);
+		for (const amount of [50, 100_000_001, 10.5, '1000']) {
+			const res = await withdrawReq(freelancer.accessToken, amount);
+			expect(res.status).toBe(400);
+		}
+		process.env.PAYMENTS_MODE = 'off';
+		try {
+			const off = await withdrawReq(freelancer.accessToken, 1000);
+			expect(off.status).toBe(403);
+		} finally {
+			delete process.env.PAYMENTS_MODE;
+		}
+
+		expect(byCustomer.status).toBe(403);
 	});
 });

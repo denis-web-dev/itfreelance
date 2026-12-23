@@ -22,6 +22,7 @@ export default function OrderCard({
 	onDetails,
 	onOpenChat,
 	onFreeze,
+	onReview,
 	onToggleFavorite,
 }) {
 	const { rating } = order.customer;
@@ -32,7 +33,15 @@ export default function OrderCard({
 	const canChooseExecutor = isOwn && order.status === 'OPEN' && hasResponses;
 	const canFreeze = isOwn && dealStatus === 'AWAITING_FUNDS';
 	const canOpenChat = isMine && !rejected && (dealStatus === 'FUNDED' || dealStatus === 'ACTIVE');
-	const hasPrimary = canChooseExecutor || canFreeze || canOpenChat;
+	// Завершённая сделка: «Прочитать отзыв» (если оставили мне), иначе «Оставить отзыв» или «Мой отзыв»
+	const reviewed = order.deal?.reviewed;
+	const theirsDone = isOwn ? reviewed?.byFreelancer : reviewed?.byCustomer;
+	const mineDone = isOwn ? reviewed?.byCustomer : reviewed?.byFreelancer;
+	const canReview = isMine && !rejected && order.deal?.status === 'COMPLETED';
+	let reviewLabel = 'Оставить отзыв';
+	if (theirsDone) reviewLabel = 'Прочитать отзыв';
+	else if (mineDone) reviewLabel = 'Мой отзыв';
+	const hasPrimary = canChooseExecutor || canFreeze || canOpenChat || canReview;
 
 	return (
 		<article className={styles.card}>
@@ -127,6 +136,11 @@ export default function OrderCard({
 				{canOpenChat && (
 					<Button variant="primary" onClick={() => onOpenChat?.(order.id)}>
 						Перейти в сообщения
+					</Button>
+				)}
+				{canReview && (
+					<Button variant="primary" onClick={() => onReview?.(order)}>
+						{reviewLabel}
 					</Button>
 				)}
 				<Button

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { getWallet, demoTopUp } from '../../services/walletApi';
+import { demoTopUp, demoWithdraw, getWallet } from '../../services/walletApi';
 import { formatBudget } from '../../utils/format';
 import styles from './BalanceCard.module.css';
 
-const MIN_TOPUP = 100;
-const MAX_TOPUP = 100_000_000;
+const MIN_AMOUNT = 100;
+const MAX_AMOUNT = 100_000_000;
 
 export default function BalanceCard({ role }) {
 	const { logout } = useAuth();
@@ -14,7 +14,7 @@ export default function BalanceCard({ role }) {
 	const [wallet, setWallet] = useState(null);
 	const [error, setError] = useState('');
 	const [formOpen, setFormOpen] = useState(false);
-	const [amount, setAmount] = useState('10000');
+	const [amount, setAmount] = useState(isCustomer ? '10000' : '');
 	const [busy, setBusy] = useState(false);
 	const [notice, setNotice] = useState('');
 
@@ -43,27 +43,36 @@ export default function BalanceCard({ role }) {
 		};
 	}, [logout]);
 
-	const handleTopUp = async () => {
+	// Заказчик пополняет счёт, исполнитель выводит деньги (в демо-режиме условные)
+	const handleSubmit = async () => {
 		if (busy) return;
 		const value = Number(amount.replace(/\s/g, ''));
-		if (!Number.isInteger(value) || value < MIN_TOPUP || value > MAX_TOPUP) {
-			setError(`Введите сумму от ${formatBudget(MIN_TOPUP)}`);
+		if (!Number.isInteger(value) || value < MIN_AMOUNT || value > MAX_AMOUNT) {
+			setError(`Введите сумму от ${formatBudget(MIN_AMOUNT)}`);
+			return;
+		}
+		if (!isCustomer && wallet && value > wallet.balance) {
+			setError('На балансе нет такой суммы');
 			return;
 		}
 
 		setBusy(true);
 		setError('');
 		try {
-			const res = await demoTopUp(value);
+			const res = isCustomer ? await demoTopUp(value) : await demoWithdraw(value);
 			setWallet((prev) => ({ ...prev, balance: res.data.balance }));
-			setNotice(`Демо-счёт пополнен на ${formatBudget(value)}`);
+			setNotice(
+				isCustomer
+					? `Демо-счёт пополнен на ${formatBudget(value)}`
+					: `Выведено ${formatBudget(value)} (демо: деньги условные)`,
+			);
 			setFormOpen(false);
 		} catch (e) {
 			if (e.status === 401) {
 				logout();
 				return;
 			}
-			setError(e.message || 'Не удалось пополнить счёт');
+			setError(e.message || 'Не удалось выполнить операцию');
 		} finally {
 			setBusy(false);
 		}
@@ -94,7 +103,7 @@ export default function BalanceCard({ role }) {
 				</p>
 			)}
 
-			{isCustomer && wallet?.demo && (
+			{wallet?.demo && (
 				<>
 					{formOpen && (
 						<div className={styles.form}>
@@ -103,10 +112,11 @@ export default function BalanceCard({ role }) {
 								inputMode="numeric"
 								value={amount}
 								onChange={(e) => setAmount(e.target.value)}
-								aria-label="Сумма пополнения"
+								placeholder="Сумма, ₽"
+								aria-label={isCustomer ? 'Сумма пополнения' : 'Сумма вывода'}
 							/>
-							<button type="button" className={styles.apply} onClick={handleTopUp} disabled={busy}>
-								{busy ? 'Подождите...' : 'Пополнить'}
+							<button type="button" className={styles.apply} onClick={handleSubmit} disabled={busy}>
+								{busy ? 'Подождите...' : isCustomer ? 'Пополнить' : 'Вывести'}
 							</button>
 						</div>
 					)}
@@ -119,7 +129,7 @@ export default function BalanceCard({ role }) {
 							setError('');
 						}}
 					>
-						{formOpen ? 'Отмена' : 'Пополнить счёт'}
+						{formOpen ? 'Отмена' : isCustomer ? 'Пополнить счёт' : 'Вывести деньги'}
 					</button>
 				</>
 			)}

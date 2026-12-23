@@ -36,6 +36,9 @@ const orderSelectFor = (userId) => ({
 	deal: {
 		select: {
 			status: true,
+			customerId: true,
+			freelancerId: true,
+			reviews: { select: { authorId: true } },
 			stages: { select: { position: true, status: true }, orderBy: { position: 'asc' } },
 		},
 	},
@@ -59,7 +62,7 @@ const pick = (source, keys) =>
 		keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]),
 	);
 
-// Кратко о сделке для карточек и статусов: общий статус и текущий этап
+// Кратко о сделке для карточек и статусов: общий статус, текущий этап и кто оставил отзыв
 const toDealSummary = (deal) => {
 	if (!deal) return null;
 	const current = deal.stages.find((stage) => stage.status !== 'ACCEPTED') ?? null;
@@ -67,6 +70,10 @@ const toDealSummary = (deal) => {
 		status: deal.status,
 		stagesTotal: deal.stages.length,
 		currentStage: current ? { position: current.position, status: current.status } : null,
+		reviewed: {
+			byCustomer: deal.reviews.some((review) => review.authorId === deal.customerId),
+			byFreelancer: deal.reviews.some((review) => review.authorId === deal.freelancerId),
+		},
 	};
 };
 

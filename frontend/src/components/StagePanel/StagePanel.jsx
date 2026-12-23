@@ -9,6 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { acceptStage, cancelDeal, requestRevision, submitStage } from '../../services/ordersApi';
 import { formatBudget } from '../../utils/format';
 import { getStageBadge } from '../../utils/dealStatus';
+import ReviewModal from '../ReviewModal/ReviewModal';
 import styles from './StagePanel.module.css';
 
 const COMMENT_MAX = 1000;
@@ -67,6 +68,12 @@ export default function StagePanel({ conversation, onChanged }) {
 		dealStatus === 'CANCELLED' ? stages.filter((stage) => stage.status === 'ACCEPTED') : stages;
 	const currentStage = deal?.stages.find((stage) => stage.status !== 'ACCEPTED') ?? null;
 	const stageStatus = currentStage?.status;
+	const reviewed = deal?.reviewed;
+	const theirsDone = isCustomer ? reviewed?.byFreelancer : reviewed?.byCustomer;
+	const mineDone = isCustomer ? reviewed?.byCustomer : reviewed?.byFreelancer;
+	let reviewLabel = 'Оставить отзыв';
+	if (theirsDone) reviewLabel = 'Прочитать отзыв';
+	else if (mineDone) reviewLabel = 'Мой отзыв';
 
 	const canSubmit = !isCustomer && dealActive && ['IN_PROGRESS', 'REVISION'].includes(stageStatus);
 	const canDecide = isCustomer && dealActive && stageStatus === 'IN_REVIEW';
@@ -79,6 +86,7 @@ export default function StagePanel({ conversation, onChanged }) {
 	const [mode, setMode] = useState(null); // 'revision' | 'reject': форма заказчика
 	const [reason, setReason] = useState('');
 	const [busy, setBusy] = useState(false);
+	const [reviewOpen, setReviewOpen] = useState(false);
 	const [error, setError] = useState('');
 
 	const resetForms = () => {
@@ -179,6 +187,13 @@ export default function StagePanel({ conversation, onChanged }) {
 	return (
 		<aside className={styles.panel} aria-label="Этапы сделки">
 			{heading}
+
+			{dealStatus === 'COMPLETED' && (
+				<button type="button" className={styles.reviewLink} onClick={() => setReviewOpen(true)}>
+					<span className={clsx(styles.mark, styles.markStar)}>★</span>
+					{reviewLabel}
+				</button>
+			)}
 
 			{visibleStages.length > 0 && (
 				<ol className={styles.stages}>
@@ -403,6 +418,14 @@ export default function StagePanel({ conversation, onChanged }) {
 				<p className={styles.error} role="alert">
 					{error}
 				</p>
+			)}
+			{reviewOpen && (
+				<ReviewModal
+					orderId={orderId}
+					partnerName={conversation.partner.name}
+					onClose={() => setReviewOpen(false)}
+					onChanged={onChanged}
+				/>
 			)}
 		</aside>
 	);

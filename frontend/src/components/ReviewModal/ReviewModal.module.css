@@ -1,0 +1,215 @@
+.root {
+	position: relative;
+	z-index: 1000;
+}
+
+.backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.5);
+}
+
+.container {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 16px;
+}
+
+.panel {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	width: min(560px, 100%);
+	max-height: 100%;
+	overflow-y: auto;
+	padding: 32px;
+	border-radius: 30px;
+	background: #ebebeb;
+}
+
+.close {
+	position: absolute;
+	top: 16px;
+	right: 20px;
+	font-size: 28px;
+	line-height: 1;
+	color: #1a1a1a;
+	cursor: pointer;
+}
+
+.title {
+	padding-right: 32px;
+	font-family: var(--font-primary);
+	font-size: 28px;
+	font-weight: 400;
+}
+
+.text {
+	font-family: var(--font-secondery);
+	font-size: 16px;
+	color: #3a3a3a;
+}
+
+.stars {
+	display: flex;
+	gap: 8px;
+}
+
+.star {
+	display: flex;
+	color: #cfcfcf;
+	cursor: pointer;
+	transition:
+		color 0.15s,
+		transform 0.15s;
+}
+
+.starActive {
+	color: #ffcb30;
+}
+
+.star:hover {
+	transform: scale(1.08);
+}
+
+.textarea {
+	width: 100%;
+	min-height: 110px;
+	padding: 16px 20px;
+	border: 1.5px solid #b7b7b7;
+	border-radius: 20px;
+	background: #fff;
+	font-family: var(--font-secondery);
+	font-size: 16px;
+	resize: vertical;
+}
+
+.textarea:focus {
+	outline: none;
+	border-color: #37f737;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 18px 20px;
+	border-radius: 20px;
+	background: #f6f6f6;
+}
+
+.cardTitle {
+	font-family: var(--font-primary);
+	font-size: 18px;
+	font-weight: 400;
+}
+
+.cardStars {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.cardDate {
+	font-family: var(--font-secondery);
+	font-size: 14px;
+	color: #8a8a8a;
+}
+
+.cardText {
+	font-family: var(--font-secondery);
+	font-size: 16px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.cardEmpty {
+	font-family: var(--font-secondery);
+	font-size: 15px;
+	color: #8a8a8a;
+}
+
+.error {
+	font-family: var(--font-secondery);
+	font-size: 15px;
+	color: #cc4422;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.primary,
+.secondary {
+	height: 52px;
+	padding: 0 28px;
+	border-radius: 100px;
+	font-family: var(--font-primary);
+	font-size: 17px;
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.primary {
+	background: #37f737;
+	color: #1a1a1a;
+}
+
+.primary:hover:not(:disabled) {
+	background: #1a1a1a;
+	color: #fff;
+}
+
+.secondary {
+	background: #dedede;
+	color: #1a1a1a;
+}
+
+.primary:disabled,
+.secondary:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+@media (max-width: 1024px) {
+	.panel {
+		padding: 28px;
+	}
+}
+
+@media (max-width: 480px) {
+	.panel {
+		padding: 24px 18px;
+		border-radius: 22px;
+	}
+
+	.title {
+		font-size: 22px;
+	}
+
+	.stars {
+		justify-content: space-between;
+		gap: 0;
+	}
+
+	.star svg {
+		width: 36px;
+		height: 36px;
+	}
+
+	.primary,
+	.secondary {
+		flex: 1 1 100%;
+	}
+
+	/* меньше 16px iOS увеличивает страницу при фокусе */
+	.textarea {
+		font-size: 16px;
+	}
+}

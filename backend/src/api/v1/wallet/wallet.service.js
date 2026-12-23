@@ -1,6 +1,6 @@
 import prisma from '../../../lib/prisma.js';
 import ApiError from '../../../utils/ApiError.js';
-import { isDemoPayments, topUp } from '../../../lib/payments.js';
+import { isDemoPayments, topUp, withdrawFunds } from '../../../lib/payments.js';
 
 export const getWalletInfo = async (userId) => {
 	const [wallet, frozen, transactions] = await Promise.all([
@@ -29,5 +29,11 @@ export const getWalletInfo = async (userId) => {
 export const demoTopUp = async (userId, amount) => {
 	if (!isDemoPayments()) throw ApiError.forbidden('Демо-пополнение отключено');
 	const balance = await prisma.$transaction((tx) => topUp(tx, { userId, amount }));
+	return { balance };
+};
+
+export const demoWithdraw = async (userId, amount) => {
+	if (!isDemoPayments()) throw ApiError.forbidden('Демо-вывод отключён');
+	const balance = await prisma.$transaction((tx) => withdrawFunds(tx, { userId, amount }));
 	return { balance };
 };

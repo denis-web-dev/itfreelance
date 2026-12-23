@@ -64,3 +64,13 @@ export const refundFunds = async (tx, { userId, dealId, amount }) => {
 	await tx.wallet.update({ where: { userId }, data: { balance: { increment: amount } } });
 	return record(tx, { userId, type: 'REFUND', amount, dealId });
 };
+
+// Демо-вывод исполнителем: списывает с баланса, если денег хватает
+export const withdrawFunds = async (tx, { userId, amount }) => {
+	const { count } = await tx.wallet.updateMany({
+		where: { userId, balance: { gte: amount } },
+		data: { balance: { decrement: amount } },
+	});
+	if (count === 0) throw ApiError.conflict('Недостаточно средств на балансе');
+	return record(tx, { userId, type: 'WITHDRAW', amount });
+};

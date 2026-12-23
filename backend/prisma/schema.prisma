@@ -47,6 +47,8 @@ model User {
   messages                  Message[]
   passwordResetTokens PasswordResetToken[]
   attachments Attachment[] @relation("AttachmentUploader")
+  reviewsWritten  Review[] @relation("ReviewAuthor")
+  reviewsReceived Review[] @relation("ReviewTarget")
 
   @@map("users")
 }
@@ -213,6 +215,7 @@ enum NotificationType {
   STAGE_REVISION // заказчик попросил доработку
   DEAL_COMPLETED // все этапы приняты
   DEAL_CANCELLED // заказчик прервал сделку
+  REVIEW_RECEIVED // вам оставили отзыв
 }
 
 // Уведомления (колокольчик в шапке)
@@ -309,6 +312,7 @@ enum WalletTransactionType {
   FREEZE
   RELEASE
   REFUND
+  WITHDRAW
 }
 
 // Безопасная сделка по заказу (в демо-режиме деньги условные)
@@ -328,6 +332,7 @@ model Deal {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
   stages       DealStage[]
+  reviews Review[]
 
   @@index([customerId, status])
   @@index([freelancerId, status])
@@ -405,4 +410,22 @@ model Attachment {
   @@index([messageId])
   @@index([submissionId])
   @@map("attachments")
+}
+
+// Отзыв по завершённой сделке: каждая сторона оценивает другую
+model Review {
+  id        String   @id @default(cuid())
+  dealId    String
+  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  targetId  String
+  target    User     @relation("ReviewTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  rating    Int // 1..5
+  text      String?  @db.VarChar(1000)
+  createdAt DateTime @default(now())
+
+  @@unique([dealId, authorId])
+  @@index([targetId, createdAt])
+  @@map("reviews")
 }
