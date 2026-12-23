@@ -9,6 +9,7 @@ import styles from './ReviewModal.module.css';
 
 const STAR_PATH =
 	'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z';
+const MAX_TEXT = 1000;
 
 function ReviewCard({ title, review }) {
 	return (
@@ -28,10 +29,10 @@ function ReviewCard({ title, review }) {
 }
 
 /**
- * Отзывы по завершённой сделке: оставить свой, прочитать отзыв о себе.
- * partnerName запасной вариант, пока данные не загрузились
+ * Отзывы по завершённой сделке: оставить свой («Спасибо, что работали вместе!»)
+ * и прочитать отзыв о себе. Закрывается по Esc и по клику вне окна
  */
-export default function ReviewModal({ orderId, partnerName, onClose, onChanged }) {
+export default function ReviewModal({ orderId, onClose, onChanged }) {
 	const { logout } = useAuth();
 	const [data, setData] = useState(null);
 	const [loading, setLoading] = useState(true);
@@ -90,8 +91,7 @@ export default function ReviewModal({ orderId, partnerName, onClose, onChanged }
 		}
 	};
 
-	const canReview = data?.canReview;
-	const name = data?.partnerName ?? partnerName;
+	const canReview = Boolean(data?.canReview);
 	const shown = hover || rating;
 
 	return (
@@ -99,10 +99,6 @@ export default function ReviewModal({ orderId, partnerName, onClose, onChanged }
 			<div className={styles.backdrop} aria-hidden="true" />
 			<div className={styles.container}>
 				<DialogPanel className={styles.panel}>
-					<button type="button" className={styles.close} onClick={onClose} aria-label="Закрыть">
-						×
-					</button>
-
 					<DialogTitle className={styles.title}>
 						{canReview ? 'Спасибо, что работали вместе!' : 'Отзывы'}
 					</DialogTitle>
@@ -111,40 +107,50 @@ export default function ReviewModal({ orderId, partnerName, onClose, onChanged }
 
 					{canReview && (
 						<>
-							<p className={styles.text}>Как вы оцениваете работу с {name}?</p>
+							<p className={styles.question}>Как оцениваете работу?</p>
 
-							<div
-								className={styles.stars}
-								role="group"
-								aria-label="Оценка от 1 до 5"
-								onMouseLeave={() => setHover(0)}
-							>
-								{[1, 2, 3, 4, 5].map((value) => (
-									<button
-										key={value}
-										type="button"
-										className={clsx(styles.star, value <= shown && styles.starActive)}
-										onClick={() => setRating(value)}
-										onMouseEnter={() => setHover(value)}
-										aria-label={`${value} из 5`}
-										aria-pressed={rating === value}
-									>
-										<svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true">
-											<path fill="currentColor" d={STAR_PATH} />
-										</svg>
-									</button>
-								))}
+							<div className={styles.rating}>
+								<div
+									className={styles.stars}
+									role="group"
+									aria-label="Оценка от 1 до 5"
+									onMouseLeave={() => setHover(0)}
+								>
+									{[1, 2, 3, 4, 5].map((value) => (
+										<button
+											key={value}
+											type="button"
+											className={clsx(styles.star, value <= shown && styles.starActive)}
+											onClick={() => setRating(value)}
+											onMouseEnter={() => setHover(value)}
+											aria-label={`${value} из 5`}
+											aria-pressed={rating === value}
+										>
+											<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+												<path d={STAR_PATH} />
+											</svg>
+										</button>
+									))}
+								</div>
+								<p className={styles.counter} aria-live="polite">
+									{rating}
+									<span className={styles.counterMax}>/5</span>
+								</p>
 							</div>
 
-							<textarea
-								className={styles.textarea}
-								value={text}
-								onChange={(e) => setText(e.target.value)}
-								maxLength={1000}
-								rows={4}
-								placeholder="Ваш отзыв (необязательно)"
-								aria-label="Текст отзыва"
-							/>
+							<div className={styles.field}>
+								<textarea
+									className={styles.textarea}
+									value={text}
+									onChange={(e) => setText(e.target.value)}
+									maxLength={MAX_TEXT}
+									placeholder="Напишите отзыв (не обязательно)"
+									aria-label="Текст отзыва"
+								/>
+								<span className={styles.length}>
+									{text.length}/{MAX_TEXT}
+								</span>
+							</div>
 						</>
 					)}
 
@@ -157,21 +163,17 @@ export default function ReviewModal({ orderId, partnerName, onClose, onChanged }
 						</p>
 					)}
 
-					<div className={styles.actions}>
-						{canReview && (
-							<button
-								type="button"
-								className={styles.primary}
-								onClick={handleSubmit}
-								disabled={busy}
-							>
-								{busy ? 'Отправляем...' : 'Отправить отзыв'}
-							</button>
-						)}
-						<button type="button" className={styles.secondary} onClick={onClose} disabled={busy}>
-							{canReview ? 'Позже' : 'Закрыть'}
+					{canReview ? (
+						<button type="button" className={styles.primary} onClick={handleSubmit} disabled={busy}>
+							{busy ? 'Отправляем...' : 'Оставить отзыв'}
 						</button>
-					</div>
+					) : (
+						!loading && (
+							<button type="button" className={styles.secondary} onClick={onClose}>
+								Закрыть
+							</button>
+						)
+					)}
 				</DialogPanel>
 			</div>
 		</Dialog>

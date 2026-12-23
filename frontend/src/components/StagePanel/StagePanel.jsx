@@ -15,6 +15,25 @@ import styles from './StagePanel.module.css';
 const COMMENT_MAX = 1000;
 const URL_PATTERN = /(https?:\/\/[^\s]+)/g;
 
+// Окно отзыва открывается само один раз на сделку: запоминаем в браузере, что оно уже показывалось
+const promptKey = (orderId) => `review-prompted:${orderId}`;
+
+const wasPrompted = (orderId) => {
+	try {
+		return localStorage.getItem(promptKey(orderId)) === '1';
+	} catch {
+		return false;
+	}
+};
+
+const markPrompted = (orderId) => {
+	try {
+		localStorage.setItem(promptKey(orderId), '1');
+	} catch {
+		// хранилище недоступно: окно просто может показаться повторно
+	}
+};
+
 // Ссылки http(s) в комментарии кликабельны, остальное выводится как обычный текст
 function CommentText({ text }) {
 	return (
@@ -86,7 +105,21 @@ export default function StagePanel({ conversation, onChanged }) {
 	const [mode, setMode] = useState(null); // 'revision' | 'reject': форма заказчика
 	const [reason, setReason] = useState('');
 	const [busy, setBusy] = useState(false);
-	const [reviewOpen, setReviewOpen] = useState(false);
+	// Сделка завершена, а партнёра я ещё не оценил(а): окно отзыва открывается само
+	const [reviewOpen, setReviewOpen] = useState(
+		() => dealStatus === 'COMPLETED' && !mineDone && !wasPrompted(orderId),
+	);
+	// Статус сменился на «завершена», пока страница была открыта (приняли последний этап)
+	const [seenStatus, setSeenStatus] = useState(dealStatus);
+	if (seenStatus !== dealStatus) {
+		setSeenStatus(dealStatus);
+		if (dealStatus === 'COMPLETED' && !mineDone) setReviewOpen(true);
+	}
+
+	const closeReview = () => {
+		markPrompted(orderId);
+		setReviewOpen(false);
+	};
 	const [error, setError] = useState('');
 
 	const resetForms = () => {
@@ -422,9 +455,11 @@ export default function StagePanel({ conversation, onChanged }) {
 			{reviewOpen && (
 				<ReviewModal
 					orderId={orderId}
-					partnerName={conversation.partner.name}
-					onClose={() => setReviewOpen(false)}
-					onChanged={onChanged}
+					onClose={closeReview}
+					onChanged={() => {
+						markPrompted(orderId);
+						onChanged();
+					}}
 				/>
 			)}
 		</aside>

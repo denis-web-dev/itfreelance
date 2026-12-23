@@ -82,6 +82,13 @@ export default function ChatWindow({ conversation, onChanged }) {
 	const [starting, setStarting] = useState(false);
 	const [startError, setStartError] = useState('');
 	const listRef = useRef(null);
+	// Последнее служебное сообщение: если оно сменилось, значит партнёр сделал что-то со сделкой
+	// (сдал или принял этап), и панель этапов нужно обновить
+	const lastSystemRef = useRef(undefined);
+	const onChangedRef = useRef(onChanged);
+	useEffect(() => {
+		onChangedRef.current = onChanged;
+	});
 
 	// Загрузка и обновление раз в несколько секунд, пока открыт чат
 	useEffect(() => {
@@ -94,6 +101,15 @@ export default function ChatWindow({ conversation, onChanged }) {
 				const res = await getMessages(id, { signal: controller.signal });
 				if (ignore) return;
 				const items = res.data.items.map(withLabels);
+				const lastSystemId = items.findLast((m) => m.kind === 'SYSTEM')?.id ?? null;
+				if (
+					lastSystemRef.current !== undefined &&
+					lastSystemId &&
+					lastSystemId !== lastSystemRef.current
+				) {
+					onChangedRef.current?.();
+				}
+				lastSystemRef.current = lastSystemId;
 				setMessages(items);
 				setLoaded(true);
 				setLoadError('');

@@ -1,0 +1,252 @@
+.block {
+	padding: 24px 28px 28px;
+	border-radius: 30px;
+	background: #fff;
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 12px;
+}
+
+.title {
+	font-family: var(--font-primary);
+	font-size: 32px;
+	font-weight: 400;
+}
+
+.summary {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.summaryScore {
+	font-family: var(--font-primary);
+	font-size: 28px;
+}
+
+.max {
+	color: #b0b0b0;
+}
+
+.note {
+	margin-bottom: 16px;
+	font-family: var(--font-secondery);
+	font-size: 14px;
+	color: #7b7b7b;
+}
+
+.error {
+	font-family: var(--font-secondery);
+	color: #cc4422;
+}
+
+/* Звёзды: пустые контуром, поверх них обрезанный по ширине слой с заливкой */
+.stars {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	--star-size: 28px;
+}
+
+.small {
+	--star-size: 18px;
+}
+
+.green {
+	color: #37f737;
+}
+
+.white {
+	color: #fff;
+}
+
+.starsEmpty,
+.starsFilled {
+	display: inline-flex;
+	gap: 2px;
+}
+
+.starsFilled {
+	position: absolute;
+	top: 0;
+	left: 0;
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.stars svg {
+	flex: none;
+	width: var(--star-size);
+	height: var(--star-size);
+}
+
+.starsEmpty path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.starsFilled path {
+	fill: currentColor;
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border-radius: 24px;
+	background: #ebebeb;
+}
+
+.cardHead {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px 16px 30px;
+	background: #eba2d8;
+	color: #1a1a1a;
+}
+
+.cardScore {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-family: var(--font-primary);
+	font-size: 15px;
+}
+
+.author {
+	font-family: var(--font-primary);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.author a {
+	color: inherit;
+}
+
+.author a:hover {
+	text-decoration: underline;
+}
+
+/* Серая часть заходит на розовую скруглённым краем */
+.cardBody {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: -18px;
+	padding: 18px 16px 16px;
+	border-radius: 20px 20px 0 0;
+	background: #ebebeb;
+}
+
+.date {
+	font-family: var(--font-secondery);
+	font-size: 13px;
+	color: #7b7b7b;
+}
+
+.text {
+	font-family: var(--font-secondery);
+	font-size: 15px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.clamped {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 5;
+}
+
+.more {
+	margin-top: auto;
+	align-self: flex-start;
+	font-family: var(--font-secondery);
+	font-size: 14px;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.showMore {
+	display: block;
+	margin: 16px auto 0;
+	padding: 10px 24px;
+	border-radius: 100px;
+	background: #ebebeb;
+	font-family: var(--font-primary);
+	font-size: 16px;
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.showMore:hover:not(:disabled) {
+	background: #1a1a1a;
+	color: #fff;
+}
+
+.showMore:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+@media (max-width: 1199px) {
+	.grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 700px) {
+	.block {
+		padding: 20px 16px 24px;
+		border-radius: 22px;
+	}
+
+	.title {
+		font-size: 26px;
+	}
+
+	.summaryScore {
+		font-size: 22px;
+	}
+
+	.stars {
+		--star-size: 22px;
+	}
+
+	.small {
+		--star-size: 16px;
+	}
+
+	.grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (max-width: 480px) {
+	.head {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+	}
+}

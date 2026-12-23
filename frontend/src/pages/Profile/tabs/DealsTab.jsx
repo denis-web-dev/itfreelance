@@ -176,9 +176,6 @@ export default function DealsTab() {
 			{reviewOrder && (
 				<ReviewModal
 					orderId={reviewOrder.id}
-					partnerName={
-						isCustomer ? (reviewOrder.executor?.name ?? 'исполнителем') : reviewOrder.customer.name
-					}
 					onClose={() => setReviewOrder(null)}
 					onChanged={() => setReloadKey((key) => key + 1)}
 				/>

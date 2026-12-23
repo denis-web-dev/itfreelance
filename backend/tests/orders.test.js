@@ -3550,6 +3550,7 @@ describe('Отзывы и рейтинг', () => {
 
 		expect(all.status).toBe(200);
 		expect(all.body.data.total).toBe(2);
+		expect(all.body.data.average).toBe(3.5);
 		expect(all.body.data.items.map((item) => item.text)).toEqual(['Второй', 'Первый']);
 		expect(all.body.data.items[0]).toMatchObject({
 			rating: 2,
