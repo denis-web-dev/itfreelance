@@ -17,3 +17,12 @@ export const topUp = async (req, res, next) => {
 		next(error);
 	}
 };
+
+export const withdraw = async (req, res, next) => {
+	try {
+		const data = await walletService.demoWithdraw(req.user.id, req.body.amount);
+		res.status(200).json({ success: true, message: 'Деньги выведены (демо)', data });
+	} catch (error) {
+		next(error);
+	}
+};

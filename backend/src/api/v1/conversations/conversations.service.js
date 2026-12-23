@@ -161,6 +161,9 @@ export const getConversation = async (userId, conversationId) => {
 							amount: true,
 							frozenAmount: true,
 							stages: dealStagesSelect,
+							customerId: true,
+							freelancerId: true,
+							reviews: { select: { authorId: true } },
 						},
 					},
 				},
@@ -176,7 +179,19 @@ export const getConversation = async (userId, conversationId) => {
 		role: isCustomer ? 'CUSTOMER' : 'FREELANCER',
 		partner: toPartner(isCustomer ? row.freelancer : row.customer),
 		order: { ...order, deadline: deadline ? deadline.toISOString().slice(0, 10) : null },
-		deal: deal ? { ...deal, stages: deal.stages.map((stage) => toStageDto(stage, userId)) } : null,
+		deal: deal
+			? {
+					id: deal.id,
+					status: deal.status,
+					amount: deal.amount,
+					frozenAmount: deal.frozenAmount,
+					reviewed: {
+						byCustomer: deal.reviews.some((review) => review.authorId === deal.customerId),
+						byFreelancer: deal.reviews.some((review) => review.authorId === deal.freelancerId),
+					},
+					stages: deal.stages.map((stage) => toStageDto(stage, userId)),
+				}
+			: null,
 	};
 };
 

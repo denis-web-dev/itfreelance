@@ -212,6 +212,24 @@
 	font-size: 15px;
 	color: #cc4422;
 }
+.reviewLink {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 20px;
+	font-family: var(--font-primary);
+	font-size: 17px;
+	color: #1a1a1a;
+	cursor: pointer;
+}
+
+.reviewLink:hover {
+	text-decoration: underline;
+}
+
+.markStar {
+	color: #ffb400;
+}
 
 @media (max-width: 1024px) {
 	/* панель под чатом на всю ширину */

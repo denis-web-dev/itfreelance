@@ -17,6 +17,8 @@ import {
 	revisionSchema,
 	cancelDealSchema,
 } from '../../../schemas/deal.schema.js';
+import * as reviewsController from '../reviews/reviews.controller.js';
+import { createReviewSchema } from '../../../schemas/review.schema.js';
 
 const router = Router();
 
@@ -101,5 +103,7 @@ router.post(
 	dealsController.cancel,
 );
 router.post('/:id/deal/unassign', requireRole('CUSTOMER'), dealsController.unassign);
+router.get('/:id/deal/reviews', reviewsController.dealReviews);
+router.post('/:id/deal/review', validate(createReviewSchema), reviewsController.create);
 
 export default router;
