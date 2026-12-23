@@ -16,6 +16,7 @@ import DealsTab from './pages/Profile/tabs/DealsTab.jsx';
 import AboutTab from './pages/Profile/tabs/AboutTab.jsx';
 import ComingSoon from './pages/Profile/tabs/ComingSoon.jsx';
 import OrderDetails from './pages/OrderDetails/OrderDetails.jsx';
+import FavoritesTab from './pages/Profile/tabs/FavoritesTab.jsx';
 
 function App() {
 	return (
@@ -39,7 +40,7 @@ function App() {
 					<Route path="/profile" element={<ProfileCabinet />}>
 						<Route index element={<Navigate to="deals" replace />} />
 						<Route path="deals" element={<DealsTab />} />
-						<Route path="favorites" element={<ComingSoon title="Избранное" />} />
+						<Route path="favorites" element={<FavoritesTab />} />
 						<Route path="about" element={<AboutTab />} />
 						<Route path="settings" element={<ComingSoon title="Настройки" />} />
 					</Route>

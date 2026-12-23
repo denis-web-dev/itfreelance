@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { getOrders } from '../services/ordersApi';
+import { addFavorite, getOrders, removeFavorite } from '../services/ordersApi';
 
 const PAGE_SIZE = 10;
 
@@ -58,6 +58,25 @@ export function useOrders(initialFilters = {}) {
 
 	const refetch = useCallback(() => setReloadKey((k) => k + 1), []);
 
+	// Сердечко: меняем сразу, при ошибке возвращаем как было
+	const toggleFavorite = useCallback(
+		async (orderId, makeFavorite) => {
+			const apply = (value) =>
+				setOrders((prev) =>
+					prev.map((order) => (order.id === orderId ? { ...order, isFavorite: value } : order)),
+				);
+
+			apply(makeFavorite);
+			try {
+				await (makeFavorite ? addFavorite(orderId) : removeFavorite(orderId));
+			} catch (e) {
+				apply(!makeFavorite);
+				if (e.status === 401) logout();
+			}
+		},
+		[logout],
+	);
+
 	return {
 		orders,
 		total: meta.total,
@@ -69,5 +88,6 @@ export function useOrders(initialFilters = {}) {
 		updateFilters,
 		setPage,
 		refetch,
+		toggleFavorite,
 	};
 }

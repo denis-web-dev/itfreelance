@@ -10,11 +10,23 @@ import bgImage from '../../assets/img-header/bg.png';
 import eyesOrder from '../../assets/img-orders/eyes-order.png';
 import logoFooter from '../../assets/img-home/logo-footer.png';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 import styles from './Orders.module.css';
 
 export default function Orders() {
-	const { orders, total, pages, page, loading, error, filters, updateFilters, setPage } =
-		useOrders();
+	const { user } = useAuth();
+	const {
+		orders,
+		total,
+		pages,
+		page,
+		loading,
+		error,
+		filters,
+		updateFilters,
+		setPage,
+		toggleFavorite,
+	} = useOrders();
 
 	const navigate = useNavigate();
 
@@ -51,7 +63,12 @@ export default function Orders() {
 								{!loading &&
 									!error &&
 									orders.map((order) => (
-										<OrderCard key={order.id} order={order} onDetails={handleDetails} />
+										<OrderCard
+											key={order.id}
+											order={order}
+											onDetails={handleDetails}
+											onToggleFavorite={user?.role === 'FREELANCER' ? toggleFavorite : undefined}
+										/>
 									))}
 								{!loading && !error && orders.length === 0 && (
 									<p className={styles.status}>Заказов не найдено</p>

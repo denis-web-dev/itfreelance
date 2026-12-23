@@ -2006,6 +2006,8 @@ describe('/conversations: карточка чата, переход по зак�
 			order: { id: order.id, title: 'Заказ с чатом', status: 'IN_PROGRESS', stages: [] },
 		});
 		expect(forFreelancer.body.data.conversation.role).toBe('FREELANCER');
+		expect(forCustomer.body.data.conversation.me.id).toBe(customer.id);
+		expect(forFreelancer.body.data.conversation.me.id).toBe(freelancer.id);
 		expect(forFreelancer.body.data.conversation.partner.id).toBe(customer.id);
 	});
 

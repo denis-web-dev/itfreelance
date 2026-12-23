@@ -30,8 +30,13 @@
 	color: #ff5a5a;
 }
 
+.favoriteActive {
+	background: #1a1a1a;
+}
+
 .favoriteActive .favoriteIcon {
-	color: #ff5a5a;
+	color: #eba2d8;
+	fill: #eba2d8;
 }
 
 .title {
