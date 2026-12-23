@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import RatingStars from '../RatingStars/RatingStars';
-import defaultAvatar from '../../assets/img-header/avatarBG.png';
+import Avatar from '../Avatar/Avatar';
 import styles from './PersonCard.module.css';
 
 /**
@@ -9,7 +9,7 @@ import styles from './PersonCard.module.css';
  */
 export default function PersonCard({ person, experience, to, children }) {
 	const { name, avatarUrl, sphere, rating } = person;
-	const avatar = <img className={styles.avatar} src={avatarUrl || defaultAvatar} alt="" />;
+	const avatar = <Avatar className={styles.avatar} src={avatarUrl} name={name} />;
 
 	return (
 		<article className={styles.card}>

@@ -7,6 +7,7 @@ import Button from '../../components/Button/Button';
 import CardBg from '../../components/CardBg/CardBg';
 import ProfileHeader from '../../components/Profile/ProfileHeader/ProfileHeader';
 import ProfileSummary from '../../components/Cabinet/ProfileSummary/ProfileSummary';
+import ReviewsBlock from '../../components/ReviewsBlock/ReviewsBlock';
 import CabinetTabs from '../../components/Cabinet/CabinetTabs/CabinetTabs';
 import bgImage from '../../assets/img-header/bg.png';
 import styles from './ProfileCabinet.module.css';
@@ -27,7 +28,7 @@ const loadOffer = async (orderId, freelancerId) => {
 };
 
 export default function ProfileCabinet() {
-	const { logout } = useAuth();
+	const { logout, user: me } = useAuth();
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	// id есть только на странице чужого кабинета /users/:id
@@ -103,6 +104,7 @@ export default function ProfileCabinet() {
 	// const { user, profile, canSeeContacts } = state.data;
 	const { user, profile } = state.data;
 	const isFreelancer = user.role === 'FREELANCER';
+	const reviewsUserId = viewedId ?? me?.id;
 
 	return (
 		<div className={styles.wrapper}>
@@ -143,6 +145,10 @@ export default function ProfileCabinet() {
 					{/* В чужом кабинете нет сделок, избранного и настроек */}
 					{!isPublic && <CabinetTabs showEdit={pathname.endsWith('/about')} />}
 					<Outlet context={{ user, profile, isFreelancer, isPublic }} />
+					{/* Отзывы показываем на вкладке «Профиль» и в чужом профиле */}
+					{reviewsUserId && (isPublic || pathname.endsWith('/about')) && (
+						<ReviewsBlock key={reviewsUserId} userId={reviewsUserId} className={styles.reviews} />
+					)}
 				</div>
 			</div>
 		</div>

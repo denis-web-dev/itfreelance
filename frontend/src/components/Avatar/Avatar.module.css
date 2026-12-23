@@ -1,0 +1,30 @@
+/* :where даёт нулевую специфичность: размер из любого внешнего класса всегда главнее */
+:where(.avatar) {
+	display: block;
+	flex: none;
+	width: var(--avatar-size, 48px);
+	height: var(--avatar-size, 48px);
+	border-radius: 50%;
+}
+
+.image {
+	object-fit: cover;
+	background: #dedede;
+}
+
+.initials {
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	container-type: inline-size;
+	color: #1a1a1a;
+	user-select: none;
+}
+
+/* cqw: размер буквы считается от ширины самого круга, поэтому на 1920 и на 375 она в пропорции */
+.letter {
+	font-family: var(--font-primary);
+	font-size: 20px;
+	font-size: 45cqw;
+	line-height: 1;
+}

@@ -1,7 +1,7 @@
 import RatingStars from '../../RatingStars/RatingStars';
+import Avatar from '../../Avatar/Avatar';
 import { formatNumber, formatYears } from '../../../utils/format';
 import { telegramUrl, toSafeUrl } from '../../../utils/links';
-import defaultAvatar from '../../../assets/img-header/avatarBG.png';
 import IconTelegram from '../../../assets/icons/icon-tg.svg?react';
 import IconVk from '../../../assets/icons/icon-vk.svg?react';
 import { formatPhone } from '../../../utils/format';
@@ -72,7 +72,7 @@ export default function ProfileSummary({
 				)}
 			</div>
 			<div className={styles.body}>
-				<img className={styles.avatar} src={defaultAvatar} alt="" />
+				<Avatar className={styles.avatar} src={profile?.avatarUrl} name={title} />
 
 				<dl className={styles.fields}>
 					<Field label="Сфера деятельности" divider>

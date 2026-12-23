@@ -178,6 +178,7 @@ export const getConversation = async (userId, conversationId) => {
 		id: row.id,
 		role: isCustomer ? 'CUSTOMER' : 'FREELANCER',
 		partner: toPartner(isCustomer ? row.freelancer : row.customer),
+		me: toPartner(isCustomer ? row.customer : row.freelancer),
 		order: { ...order, deadline: deadline ? deadline.toISOString().slice(0, 10) : null },
 		deal: deal
 			? {

@@ -65,8 +65,9 @@ export const addFavorite = (id) =>
 export const removeFavorite = (id) =>
 	authRequest(`${BASE}/${encodeURIComponent(id)}/favorite`, { method: 'DELETE' });
 
-export const getFavoriteOrders = (params, { signal } = {}) =>
-	authRequest(`${BASE}/favorites${buildQuery(params)}`, { signal });
+// Вкладка «Избранное» исполнителя
+export const getFavoriteOrders = ({ page = 1, limit = 10, signal } = {}) =>
+	authRequest(`${BASE}/favorites?page=${page}&limit=${limit}`, { signal });
 
 export const getDeal = (orderId, { signal } = {}) =>
 	authRequest(`${BASE}/${encodeURIComponent(orderId)}/deal`, { signal });

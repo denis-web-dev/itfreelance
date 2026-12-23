@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import styles from './OrderCard.module.css';
 import Button from '../Button/Button';
 import RatingStars from '../RatingStars/RatingStars';
@@ -48,9 +49,10 @@ export default function OrderCard({
 			{!isMine && onToggleFavorite && (
 				<button
 					type="button"
-					className={styles.favorite}
-					onClick={() => onToggleFavorite(order.id)}
-					aria-label="В избранное"
+					className={clsx(styles.favorite, order.isFavorite && styles.favoriteActive)}
+					onClick={() => onToggleFavorite(order.id, !order.isFavorite)}
+					aria-pressed={Boolean(order.isFavorite)}
+					aria-label={order.isFavorite ? 'Убрать из избранного' : 'В избранное'}
 				>
 					<IconLike className={styles.favoriteIcon} />
 				</button>

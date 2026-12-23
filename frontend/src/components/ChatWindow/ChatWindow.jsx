@@ -5,7 +5,7 @@ import FileChips from '../FileChips/FileChips';
 import { getMessages, sendMessage, markConversationRead } from '../../services/conversationsApi';
 import { startDeal } from '../../services/ordersApi';
 import { formatNumber } from '../../utils/format';
-import defaultAvatar from '../../assets/img-header/avatarBG.png';
+import Avatar from '../Avatar/Avatar';
 import styles from './ChatWindow.module.css';
 
 const POLL_MS = 4000;
@@ -66,7 +66,7 @@ function SystemMessage({ message }) {
  * чтобы страница заново загрузила данные чата
  */
 export default function ChatWindow({ conversation, onChanged }) {
-	const { id, role, partner, order, deal } = conversation;
+	const { id, role, partner, me, order, deal } = conversation;
 	const isCustomer = role === 'CUSTOMER';
 	const isClosed = order.status !== 'IN_PROGRESS';
 	const canStartDeal = !isCustomer && deal?.status === 'FUNDED';
@@ -270,10 +270,10 @@ export default function ChatWindow({ conversation, onChanged }) {
 								<SystemMessage message={message} />
 							) : (
 								<li className={clsx(styles.row, mine ? styles.mine : styles.theirs)}>
-									<img
+									<Avatar
 										className={styles.avatar}
-										src={mine ? defaultAvatar : partner.avatarUrl || defaultAvatar}
-										alt=""
+										src={mine ? me.avatarUrl : partner.avatarUrl}
+										name={mine ? me.name : partner.name}
 									/>
 									<div className={styles.bubble}>
 										{message.text && <p className={styles.text}>{message.text}</p>}
