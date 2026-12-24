@@ -22,6 +22,9 @@ const deleteAccountReq = (token, password = KNOWN_PASSWORD) =>
 // Файлы чата в тестах пишутся во временную папку и удаляются в конце
 const attachmentsDir = path.join(os.tmpdir(), `itfreelance-attachments-${process.pid}`);
 process.env.ATTACHMENTS_DIR = attachmentsDir;
+const uploadsDir = path.join(os.tmpdir(), `itfreelance-uploads-${process.pid}`);
+process.env.UPLOADS_DIR = uploadsDir;
+afterAll(() => rm(uploadsDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 afterAll(() =>
 	rm(attachmentsDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }),
 );
@@ -3868,5 +3871,283 @@ describe('Удаление аккаунта и сделки', () => {
 		expect(await prisma.deal.count()).toBe(1);
 		const detail = await getOrder(customer.accessToken, waiting.id);
 		expect(detail.body.data.order.responses).toHaveLength(0);
+	});
+	it('удаление аккаунта исполнителя убирает картинки портфолио с диска', async () => {
+		const freelancer = await createFreelancer();
+		await setKnownPassword(freelancer);
+		const created = await request(app)
+			.post('/api/v1/portfolio')
+			.set(authHeader(freelancer.accessToken))
+			.field('title', 'Мой проект')
+			.field('projectUrl', 'https://example.com/project')
+			.attach('image', await makePng(), { filename: 'p.png', contentType: 'image/png' });
+		expect(created.status).toBe(201);
+		const filesBefore = (
+			await readdir(uploadsDir, { recursive: true, withFileTypes: true })
+		).filter((entry) => entry.isFile());
+
+		const res = await deleteAccountReq(freelancer.accessToken);
+
+		expect(filesBefore).toHaveLength(1);
+		expect(res.status).toBe(200);
+		expect(await prisma.portfolioItem.count()).toBe(0);
+		const filesAfter = (await readdir(uploadsDir, { recursive: true, withFileTypes: true })).filter(
+			(entry) => entry.isFile(),
+		);
+		expect(filesAfter).toHaveLength(0);
+	});
+});
+const patchNotifySettings = (token, body) =>
+	request(app).patch('/api/v1/settings/notifications').set(authHeader(token)).send(body);
+
+describe('Настройки уведомлений действуют на колокольчик и значок сообщений', () => {
+	it('«Статус сделок» выключен: уведомления скрыты, при включении возвращаются', async () => {
+		const customer = await createCustomer();
+		const freelancer = await createFreelancer();
+		const order = await insertOrder(customer.id, { title: 'Заказ с откликом', budget: 30000 });
+		await respondTo(freelancer.accessToken, order.id); // заказчик получает уведомление об отклике
+
+		await patchNotifySettings(customer.accessToken, { deals: false });
+		const hidden = await notificationsOf(customer.accessToken);
+		await patchNotifySettings(customer.accessToken, { deals: true });
+		const shown = await notificationsOf(customer.accessToken);
+
+		expect(hidden.body.data.items).toHaveLength(0);
+		expect(shown.body.data.items).toHaveLength(1);
+	});
+
+	it('«Новые сообщения» выключено: значок в шапке не горит, в списке чатов непрочитанные видны', async () => {
+		const { customer, freelancer, conversationId } = await startDeal();
+		await sendTo(freelancer.accessToken, conversationId, 'Привет');
+		await patchNotifySettings(customer.accessToken, { messages: false });
+
+		const badge = await unreadOf(customer.accessToken);
+		const list = await conversationsOf(customer.accessToken);
+
+		expect(badge.body.data.count).toBe(0);
+		expect(list.body.data.items[0].unread).toBe(1);
+	});
+});
+
+const FREELANCERS = '/api/v1/freelancers';
+const listFreelancers = (token, query = {}) =>
+	request(app).get(FREELANCERS).set(authHeader(token)).query(query);
+const putFreelancerFavorite = (token, id) =>
+	request(app).put(`${FREELANCERS}/${id}/favorite`).set(authHeader(token));
+const deleteFreelancerFavorite = (token, id) =>
+	request(app).delete(`${FREELANCERS}/${id}/favorite`).set(authHeader(token));
+const favoriteFreelancers = (token, query = {}) =>
+	request(app).get(`${FREELANCERS}/favorites`).set(authHeader(token)).query(query);
+const setProfile = (user, data) => prisma.profile.update({ where: { userId: user.id }, data });
+const nameList = (res) => res.body.data.items.map((item) => item.name).sort();
+
+describe('GET /freelancers: страница «Исполнители»', () => {
+	it('только действующие исполнители: лучшие по рейтингу сверху, без оценок в конце', async () => {
+		const customer = await createCustomer();
+		const top = await createFreelancer('top@example.com');
+		const middle = await createFreelancer('middle@example.com');
+		const novice = await createFreelancer('novice@example.com');
+		const blocked = await createFreelancer('blocked@example.com');
+		await setProfile(top, { fullName: 'Топ Исполнитель', ratingAvg: 4.9, ratingCount: 10 });
+		await setProfile(middle, { fullName: 'Средний Исполнитель', ratingAvg: 4.1, ratingCount: 3 });
+		await setProfile(novice, { fullName: 'Новичок Без Оценок' });
+		await setProfile(blocked, { fullName: 'Заблокированный', ratingAvg: 5, ratingCount: 99 });
+		await prisma.user.update({ where: { id: blocked.id }, data: { isActive: false } });
+
+		const res = await listFreelancers(customer.accessToken);
+
+		expect(res.status).toBe(200);
+		expect(res.body.data.total).toBe(3);
+		expect(res.body.data.items.map((item) => item.name)).toEqual([
+			'Топ Исполнитель',
+			'Средний Исполнитель',
+			'Новичок Без Оценок',
+		]);
+		expect(res.body.data.items[0]).toMatchObject({
+			id: top.id,
+			rating: 4.9,
+			reviewsCount: 10,
+			isFavorite: false,
+		});
+		expect(res.body.data.items[2].rating).toBeNull();
+	});
+
+	it('фильтры: опыт, регион, рейтинг и поиск (в том числе «%» как обычный символ)', async () => {
+		const customer = await createCustomer();
+		const anna = await createFreelancer('anna@example.com');
+		const boris = await createFreelancer('boris@example.com');
+		const vera = await createFreelancer('vera@example.com');
+		await setProfile(anna, {
+			fullName: 'Анна Смирнова',
+			sphere: 'UX/UI-дизайн',
+			experience: '5 лет',
+			region: 'Москва',
+			ratingAvg: 4.9,
+			ratingCount: 4,
+			about: 'Рисую интерфейсы',
+		});
+		await setProfile(boris, {
+			fullName: 'Борис Орлов',
+			sphere: 'Backend разработка',
+			experience: '3 года',
+			region: 'Казань',
+			ratingAvg: 4.2,
+			ratingCount: 2,
+			about: 'Скидка 100% на старт',
+		});
+		await setProfile(vera, {
+			fullName: 'Вера Лис',
+			sphere: 'QA тестирование',
+			experience: '5 лет',
+			region: 'Казань',
+		});
+		const ask = (query) => listFreelancers(customer.accessToken, query);
+
+		expect(nameList(await ask({ experience: '5 лет' }))).toEqual(['Анна Смирнова', 'Вера Лис']);
+		expect(nameList(await ask({ region: 'Казань' }))).toEqual(['Борис Орлов', 'Вера Лис']);
+		expect(nameList(await ask({ minRating: 4.8 }))).toEqual(['Анна Смирнова']);
+		expect(nameList(await ask({ search: 'BACKEND' }))).toEqual(['Борис Орлов']);
+		expect(nameList(await ask({ search: 'интерфейсы' }))).toEqual(['Анна Смирнова']);
+		expect(nameList(await ask({ search: '%' }))).toEqual(['Борис Орлов']);
+		expect(nameList(await ask({ experience: '5 лет', region: 'Казань' }))).toEqual(['Вера Лис']);
+	});
+
+	it('постраничный вывод и проверка параметров', async () => {
+		const customer = await createCustomer();
+		for (const email of ['a@example.com', 'b@example.com', 'c@example.com']) {
+			await createFreelancer(email);
+		}
+
+		const first = await listFreelancers(customer.accessToken, { limit: 2, page: 1 });
+		const second = await listFreelancers(customer.accessToken, { limit: 2, page: 2 });
+
+		expect(first.body.data).toMatchObject({ total: 3, page: 1, pages: 2 });
+		expect(first.body.data.items).toHaveLength(2);
+		expect(second.body.data.items).toHaveLength(1);
+		for (const query of [{ page: 0 }, { limit: 51 }, { minRating: 6 }]) {
+			const res = await listFreelancers(customer.accessToken, query);
+			expect(res.status).toBe(400);
+		}
+	});
+
+	it('исполнитель тоже видит список (сердечек у него нет), без токена: 401', async () => {
+		const viewer = await createFreelancer('viewer@example.com');
+		await createFreelancer('other@example.com');
+
+		const res = await listFreelancers(viewer.accessToken);
+		const anonymous = await request(app).get(FREELANCERS);
+
+		expect(res.status).toBe(200);
+		expect(res.body.data.items.every((item) => item.isFavorite === false)).toBe(true);
+		expect(anonymous.status).toBe(401);
+	});
+
+	it('значения для фильтров берутся из реальных профилей, скрытые не попадают', async () => {
+		const customer = await createCustomer();
+		const visible = await createFreelancer('visible@example.com');
+		const hidden = await createFreelancer('hidden@example.com');
+		await setProfile(visible, { experience: '7 лет', region: 'Тула' });
+		await setProfile(hidden, { experience: 'Скрытый опыт', region: 'Скрытый город' });
+		await prisma.user.update({ where: { id: hidden.id }, data: { isActive: false } });
+
+		const res = await request(app)
+			.get(`${FREELANCERS}/filters`)
+			.set(authHeader(customer.accessToken));
+
+		expect(res.status).toBe(200);
+		expect(res.body.data.experience).toContain('7 лет');
+		expect(res.body.data.region).toContain('Тула');
+		expect(res.body.data.experience).not.toContain('Скрытый опыт');
+		expect(res.body.data.region).not.toContain('Скрытый город');
+	});
+});
+
+describe('Избранные исполнители (заказчик)', () => {
+	it('добавление: сердечко видно только у того, кто его поставил, повтор ничего не ломает', async () => {
+		const customer = await createCustomer('first@example.com');
+		const other = await createCustomer('second@example.com');
+		const freelancer = await createFreelancer();
+
+		const first = await putFreelancerFavorite(customer.accessToken, freelancer.id);
+		const again = await putFreelancerFavorite(customer.accessToken, freelancer.id);
+		const mine = await listFreelancers(customer.accessToken);
+		const theirs = await listFreelancers(other.accessToken);
+
+		expect(first.status).toBe(200);
+		expect(again.status).toBe(200);
+		expect(await prisma.favoriteFreelancer.count()).toBe(1);
+		expect(mine.body.data.items[0].isFavorite).toBe(true);
+		expect(theirs.body.data.items[0].isFavorite).toBe(false);
+	});
+
+	it('вкладка «Избранное»: последние добавленные сверху, постранично', async () => {
+		const customer = await createCustomer();
+		const first = await createFreelancer('first@example.com');
+		const second = await createFreelancer('second@example.com');
+		await setProfile(first, { fullName: 'Первый' });
+		await setProfile(second, { fullName: 'Второй' });
+		await putFreelancerFavorite(customer.accessToken, first.id);
+		await putFreelancerFavorite(customer.accessToken, second.id);
+
+		const all = await favoriteFreelancers(customer.accessToken);
+		const paged = await favoriteFreelancers(customer.accessToken, { limit: 1, page: 2 });
+
+		expect(all.body.data.items.map((item) => item.name)).toEqual(['Второй', 'Первый']);
+		expect(all.body.data.items.every((item) => item.isFavorite)).toBe(true);
+		expect(paged.body.data).toMatchObject({ total: 2, page: 2, pages: 2 });
+		expect(paged.body.data.items.map((item) => item.name)).toEqual(['Первый']);
+	});
+
+	it('удаление из избранного, повторное удаление: 200', async () => {
+		const customer = await createCustomer();
+		const freelancer = await createFreelancer();
+		await putFreelancerFavorite(customer.accessToken, freelancer.id);
+
+		const removed = await deleteFreelancerFavorite(customer.accessToken, freelancer.id);
+		const again = await deleteFreelancerFavorite(customer.accessToken, freelancer.id);
+		const list = await favoriteFreelancers(customer.accessToken);
+
+		expect(removed.status).toBe(200);
+		expect(again.status).toBe(200);
+		expect(list.body.data.items).toHaveLength(0);
+	});
+
+	it('добавить можно только действующего исполнителя: заказчик, неизвестный, заблокированный: 404', async () => {
+		const customer = await createCustomer();
+		const anotherCustomer = await createCustomer('another@example.com');
+		const blocked = await createFreelancer('blocked@example.com');
+		await prisma.user.update({ where: { id: blocked.id }, data: { isActive: false } });
+
+		for (const id of [anotherCustomer.id, 'no-such-user', blocked.id]) {
+			const res = await putFreelancerFavorite(customer.accessToken, id);
+			expect(res.status).toBe(404);
+		}
+		expect(await prisma.favoriteFreelancer.count()).toBe(0);
+	});
+
+	it('исполнитель избранным пользоваться не может: 403, без токена: 401', async () => {
+		const freelancer = await createFreelancer();
+		const other = await createFreelancer('other@example.com');
+
+		const add = await putFreelancerFavorite(freelancer.accessToken, other.id);
+		const list = await favoriteFreelancers(freelancer.accessToken);
+		const anonymous = await request(app).put(`${FREELANCERS}/${other.id}/favorite`);
+
+		expect(add.status).toBe(403);
+		expect(list.status).toBe(403);
+		expect(anonymous.status).toBe(401);
+	});
+
+	it('удалённый исполнитель пропадает из избранного, /favorites не принимается за id', async () => {
+		const customer = await createCustomer();
+		const freelancer = await createFreelancer();
+		await putFreelancerFavorite(customer.accessToken, freelancer.id);
+		await prisma.user.update({ where: { id: freelancer.id }, data: { isActive: false } });
+
+		const res = await favoriteFreelancers(customer.accessToken);
+
+		expect(res.status).toBe(200);
+		expect(res.body.data.items).toHaveLength(0);
+		expect(res.body.data.total).toBe(0);
 	});
 });

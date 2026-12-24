@@ -82,3 +82,26 @@ color: var(--colorText-secondary);
 	gap: 8px;
 	margin-top: 8px;
 }
+/* Сердечко в вырезе справа сверху; если сместилось, подправь top и right */
+.favorite {
+	position: absolute;
+	top: 34px;
+	right: 4px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	color: #1a1a1a;
+	cursor: pointer;
+	transition:
+		background-color 0.2s,
+		color 0.2s;
+}
+
+.favoriteActive {
+	background: #1a1a1a;
+	color: #eba2d8;
+}

@@ -1,5 +1,6 @@
 import prisma from '../../../lib/prisma.js';
 import ApiError from '../../../utils/ApiError.js';
+import { hiddenNotificationTypes } from '../../../lib/notificationPrefs.js';
 
 const select = {
 	id: true,
@@ -12,11 +13,12 @@ const select = {
 };
 
 export const listNotifications = async (userId, { page, limit }) => {
-	const where = { userId };
+	const hidden = await hiddenNotificationTypes(userId);
+	const where = { userId, type: { notIn: hidden } };
 
 	const [total, unread, items] = await prisma.$transaction([
 		prisma.notification.count({ where }),
-		prisma.notification.count({ where: { userId, readAt: null } }),
+		prisma.notification.count({ where: { ...where, readAt: null } }),
 		prisma.notification.findMany({
 			where,
 			orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

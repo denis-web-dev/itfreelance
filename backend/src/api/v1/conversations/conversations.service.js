@@ -2,6 +2,7 @@ import prisma from '../../../lib/prisma.js';
 import ApiError from '../../../utils/ApiError.js';
 import { discardFiles, storeFiles, toAttachmentDto } from '../../../lib/attachments.js';
 import { attachmentSelect, dealStagesSelect, toStageDto } from '../orders/dealDto.js';
+import { messagesBadgeEnabled } from '../../../lib/notificationPrefs.js';
 
 const participantWhere = (userId) => ({
 	OR: [{ customerId: userId }, { freelancerId: userId }],
@@ -288,6 +289,9 @@ export const markRead = async (userId, conversationId) => {
 };
 
 export const countUnread = async (userId) => {
+	// Выключено «Новые сообщения»: значок в шапке не горит (в списке чатов непрочитанные видны)
+	if (!(await messagesBadgeEnabled(userId))) return { count: 0 };
+
 	const count = await prisma.message.count({
 		where: { senderId: { not: userId }, readAt: null, conversation: participantWhere(userId) },
 	});

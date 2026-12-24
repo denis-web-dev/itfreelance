@@ -10,7 +10,8 @@
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-	min-width: 200px;
+	width: 453px;
+	max-width: 100%;
 }
 
 .label {
@@ -23,7 +24,7 @@
 }
 
 .button {
-	width: 453px;
+	width: 100%;
 	height: 56px;
 	display: flex;
 	align-items: center;

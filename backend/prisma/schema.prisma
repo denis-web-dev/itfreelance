@@ -52,6 +52,8 @@ model User {
   passwordChangedAt DateTime? // когда пароль меняли последний раз (null: ещё не меняли)
   deletedAt         DateTime? // когда аккаунт удалён (обезличен)
   settings          UserSettings?
+  favoriteFreelancers FavoriteFreelancer[] @relation("FavoriteFreelancerCustomer")
+  favoritedBy         FavoriteFreelancer[] @relation("FavoriteFreelancerTarget")
 
   @@map("users")
 }
@@ -443,4 +445,17 @@ model UserSettings {
   updatedAt      DateTime @updatedAt
 
   @@map("user_settings")
+}
+
+// Заказчик добавил исполнителя в избранное
+model FavoriteFreelancer {
+  customerId   String
+  customer     User     @relation("FavoriteFreelancerCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  freelancerId String
+  freelancer   User     @relation("FavoriteFreelancerTarget", fields: [freelancerId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@id([customerId, freelancerId])
+  @@index([freelancerId])
+  @@map("favorite_freelancers")
 }

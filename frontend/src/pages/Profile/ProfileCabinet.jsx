@@ -36,11 +36,14 @@ export default function ProfileCabinet() {
 	const [searchParams] = useSearchParams();
 	const orderId = searchParams.get('order');
 	const isPublic = Boolean(viewedId);
+	const isSettings = pathname.endsWith('/settings');
 
 	const [state, setState] = useState({ loading: true, data: null, error: null });
 	const [offer, setOffer] = useState(null);
 	const [busy, setBusy] = useState(false);
 	const [actionError, setActionError] = useState('');
+	// Меняется после настроек уведомлений: шапка заново загружает колокольчик и значок сообщений
+	const [headerKey, setHeaderKey] = useState(0);
 
 	useEffect(() => {
 		let ignore = false;
@@ -109,10 +112,10 @@ export default function ProfileCabinet() {
 	const reviewsUserId = viewedId ?? me?.id;
 
 	return (
-		<div className={styles.wrapper}>
+		<div className={`${styles.wrapper} ${isSettings ? styles.wrapperSettings : ''}`}>
 			<div className="container">
 				<CardBg imageSrc={bgImage} className="fullWidthBlock">
-					<ProfileHeader />
+					<ProfileHeader key={headerKey} />
 					<ProfileSummary
 						user={user}
 						profile={profile}
@@ -146,7 +149,15 @@ export default function ProfileCabinet() {
 				<div className={`fullWidthBlock ${styles.content}`}>
 					{/* В чужом кабинете нет сделок, избранного и настроек */}
 					{!isPublic && <CabinetTabs showEdit={pathname.endsWith('/about')} />}
-					<Outlet context={{ user, profile, isFreelancer, isPublic }} />
+					<Outlet
+						context={{
+							user,
+							profile,
+							isFreelancer,
+							isPublic,
+							refreshHeader: () => setHeaderKey((key) => key + 1),
+						}}
+					/>
 					{/* Отзывы показываем на вкладке «Профиль» и в чужом профиле */}
 					{reviewsUserId && (isPublic || pathname.endsWith('/about')) && (
 						<ReviewsBlock key={reviewsUserId} userId={reviewsUserId} className={styles.reviews} />

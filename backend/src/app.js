@@ -16,6 +16,7 @@ import filesRoutes from './api/v1/files/files.routes.js';
 import reviewsRoutes from './api/v1/reviews/reviews.routes.js';
 import avatarsRoutes from './api/v1/avatars/avatars.routes.js';
 import settingsRoutes from './api/v1/settings/settings.routes.js';
+import freelancersRoutes from './api/v1/freelancers/freelancers.routes.js';
 
 const app = express();
 
@@ -52,6 +53,7 @@ app.use('/api/v1/files', filesRoutes);
 app.use('/api/v1/reviews', reviewsRoutes);
 app.use('/api/v1/avatars', avatarsRoutes);
 app.use('/api/v1/settings', settingsRoutes);
+app.use('/api/v1/freelancers', freelancersRoutes);
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 

@@ -4,6 +4,7 @@ import ApiError from '../../../utils/ApiError.js';
 import { comparePassword, hashPassword } from '../../../utils/hash.js';
 import { generateAccessToken, generateRefreshToken } from '../../../config/jwt.config.js';
 import { deleteAvatar } from '../avatars/avatars.service.js';
+import { deleteImage } from '../../../lib/storage.js';
 
 const DEFAULT_NOTIFICATIONS = { messages: true, orders: false, deals: true };
 
@@ -113,6 +114,12 @@ export const deleteAccount = async (userId, { password }) => {
 	// Файл аватарки удаляется с диска; если его не было, ничего страшного
 	await deleteAvatar(userId).catch(() => {});
 
+	// Записи портфолио удалятся вместе с аккаунтом, а картинки на диске убираем отдельно
+	const portfolio = await prisma.portfolioItem.findMany({
+		where: { userId },
+		select: { imageKey: true },
+	});
+
 	const lockedPasswordHash = await hashPassword(randomBytes(32).toString('hex'));
 	await prisma.$transaction([
 		// Свои открытые заказы снимаются с публикации, ожидающие отклики убираются
@@ -122,6 +129,9 @@ export const deleteAccount = async (userId, { password }) => {
 		}),
 		prisma.orderResponse.deleteMany({ where: { freelancerId: userId, status: 'PENDING' } }),
 		prisma.favoriteOrder.deleteMany({ where: { userId } }),
+		prisma.favoriteFreelancer.deleteMany({
+			where: { OR: [{ customerId: userId }, { freelancerId: userId }] },
+		}),
 		prisma.notification.deleteMany({ where: { userId } }),
 		prisma.portfolioItem.deleteMany({ where: { userId } }),
 		prisma.refreshToken.deleteMany({ where: { userId } }),
@@ -138,4 +148,5 @@ export const deleteAccount = async (userId, { password }) => {
 			},
 		}),
 	]);
+	await Promise.all(portfolio.map((item) => deleteImage(item.imageKey)));
 };
