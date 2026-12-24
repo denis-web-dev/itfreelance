@@ -1,5 +1,4 @@
 import { useOutletContext } from 'react-router-dom';
-import RatingStars from '../../../components/RatingStars/RatingStars';
 import ProfilePortfolio from '../../../components/Profile/ProfilePortfolio/ProfilePortfolio';
 import styles from './Tabs.module.css';
 
@@ -20,8 +19,6 @@ function Block({ label, children }) {
 
 export default function AboutTab() {
 	const { user, profile, isFreelancer, isPublic } = useOutletContext();
-	const rating = profile?.ratingAvg ?? null;
-	const reviewsCount = profile?.ratingCount ?? 0;
 
 	return (
 		<>
@@ -39,22 +36,6 @@ export default function AboutTab() {
 			</section>
 
 			{isFreelancer && <ProfilePortfolio readOnly userId={isPublic ? user.id : undefined} />}
-
-			<section className={styles.card}>
-				<div className={styles.headingRow}>
-					<h2 className={styles.heading}>Отзывы</h2>
-					{rating != null && (
-						<span>
-							<RatingStars value={rating} size={30} /> {rating.toFixed(1)}/5
-						</span>
-					)}
-				</div>
-				{reviewsCount === 0 ? (
-					<p className={styles.muted}>Пока нет отзывов</p>
-				) : (
-					<p className={styles.muted}>Всего - {reviewsCount} отзывов</p>
-				)}
-			</section>
 		</>
 	);
 }
