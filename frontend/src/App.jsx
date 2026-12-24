@@ -14,9 +14,9 @@ import Chat from './pages/Chat/Chat.jsx';
 import ProfileCabinet from './pages/Profile/ProfileCabinet.jsx';
 import DealsTab from './pages/Profile/tabs/DealsTab.jsx';
 import AboutTab from './pages/Profile/tabs/AboutTab.jsx';
-import ComingSoon from './pages/Profile/tabs/ComingSoon.jsx';
 import OrderDetails from './pages/OrderDetails/OrderDetails.jsx';
 import FavoritesTab from './pages/Profile/tabs/FavoritesTab.jsx';
+import SettingsTab from './pages/Profile/tabs/SettingsTab.jsx';
 
 function App() {
 	return (
@@ -42,7 +42,7 @@ function App() {
 						<Route path="deals" element={<DealsTab />} />
 						<Route path="favorites" element={<FavoritesTab />} />
 						<Route path="about" element={<AboutTab />} />
-						<Route path="settings" element={<ComingSoon title="Настройки" />} />
+						<Route path="settings" element={<SettingsTab />} />
 					</Route>
 					<Route path="/profile/edit" element={<ProfileEdit />} />
 					<Route path="/profile-edit" element={<Navigate to="/profile/edit" replace />} />

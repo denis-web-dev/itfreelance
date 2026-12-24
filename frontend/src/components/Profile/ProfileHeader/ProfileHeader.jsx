@@ -179,7 +179,7 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 							</span>
 							Добавить заказ
 						</Link>
-						<Link to="/deals" className={styles.mobileItem} onClick={closeMenu}>
+						<Link to="/profile/deals" className={styles.mobileItem} onClick={closeMenu}>
 							<span className={styles.mobileIcon}>
 								<svg
 									width="16"
@@ -198,7 +198,7 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 							</span>
 							Сделки
 						</Link>
-						<Link to="/favorites" className={styles.mobileItem} onClick={closeMenu}>
+						<Link to="/profile/favorites" className={styles.mobileItem} onClick={closeMenu}>
 							<span className={styles.mobileIcon}>
 								<svg
 									width="16"
@@ -267,7 +267,7 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 						<Link to="/balance/topup" className={styles.mobileAction} onClick={closeMenu}>
 							Пополнить баланс
 						</Link>
-						<Link to="/settings" className={styles.mobileAction} onClick={closeMenu}>
+						<Link to="/profile/settings" className={styles.mobileAction} onClick={closeMenu}>
 							Настройки
 						</Link>
 						<button

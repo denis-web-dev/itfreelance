@@ -71,9 +71,17 @@ export default function ProfileEdit() {
 
 	const [avatarPreview, setAvatarPreview] = useState(user?.avatarUrl || defaultAvatar);
 	const [avatarFile, setAvatarFile] = useState(null);
+	const [avatarError, setAvatarError] = useState('');
 	const [isLoading, setIsLoading] = useState(true);
 	const [isSaving, setIsSaving] = useState(false);
 	const [status, setStatus] = useState(null);
+
+	// Ошибка загрузки фото сама исчезает через 5 секунд
+	useEffect(() => {
+		if (!avatarError) return;
+		const timer = setTimeout(() => setAvatarError(''), 5000);
+		return () => clearTimeout(timer);
+	}, [avatarError]);
 
 	const {
 		register,
@@ -135,16 +143,14 @@ export default function ProfileEdit() {
 					const uploaded = await uploadAvatar(avatarFile);
 					avatarUrl = uploaded.data.avatarUrl;
 					setAvatarFile(null);
-				} catch (avatarError) {
-					if (avatarError.status === 401) {
+				} catch (uploadError) {
+					if (uploadError.status === 401) {
 						logout();
 						return;
 					}
 					updateUser({ fullName: result.data.profile.fullName });
-					setStatus({
-						type: 'error',
-						text: `Профиль сохранён, но фото не загрузилось: ${avatarError.message}`,
-					});
+					setAvatarError(uploadError.message || 'Не удалось загрузить фото');
+					setStatus({ type: 'error', text: 'Профиль сохранён, но фото не загрузилось' });
 					return;
 				}
 			}
@@ -177,15 +183,15 @@ export default function ProfileEdit() {
 		if (!file) return;
 
 		if (!AVATAR_TYPES.includes(file.type)) {
-			setStatus({ type: 'error', text: 'Фото должно быть в формате JPG, PNG или WebP' });
+			setAvatarError('Фото должно быть в формате JPG, PNG или WebP');
 			return;
 		}
 		if (file.size > AVATAR_MAX_SIZE) {
-			setStatus({ type: 'error', text: 'Фото больше 5 МБ' });
+			setAvatarError('Фото больше 5 МБ');
 			return;
 		}
 
-		setStatus(null);
+		setAvatarError('');
 		setAvatarFile(file);
 		const reader = new FileReader();
 		reader.onloadend = () => setAvatarPreview(reader.result);
@@ -196,6 +202,19 @@ export default function ProfileEdit() {
 
 	return (
 		<div className={styles.wrapper}>
+			{avatarError && (
+				<div className={styles.toast} role="alert">
+					<span>{avatarError}</span>
+					<button
+						type="button"
+						className={styles.toastClose}
+						onClick={() => setAvatarError('')}
+						aria-label="Закрыть"
+					>
+						×
+					</button>
+				</div>
+			)}
 			<div className="container">
 				<CardBg imageSrc={bgImage} className="fullWidthBlock">
 					<ProfileHeader />

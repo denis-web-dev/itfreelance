@@ -29,3 +29,10 @@ export const passwordResetRateLimiter = rateLimit({
 	skip: () => process.env.NODE_ENV === 'test',
 	message: { success: false, message: 'Слишком много попыток. Попробуйте позже.' },
 });
+// Смена пароля и удаление аккаунта: ограничиваем подбор текущего пароля при чужом доступе к сессии
+export const accountActionRateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 10,
+	skip: () => process.env.NODE_ENV === 'test',
+	message: { success: false, message: 'Слишком много попыток. Попробуйте позже.' },
+});
