@@ -98,7 +98,7 @@ function Section({ title, hint, children }) {
 export default function SettingsTab() {
 	const navigate = useNavigate();
 	const { logout } = useAuth();
-	const { isFreelancer } = useOutletContext();
+	const { isFreelancer, refreshHeader } = useOutletContext();
 
 	const [notifications, setNotifications] = useState(null);
 	const [passwordNote, setPasswordNote] = useState('');
@@ -155,6 +155,7 @@ export default function SettingsTab() {
 		setNotifyError('');
 		try {
 			await updateNotifications({ [key]: next });
+			refreshHeader?.(); // шапка заново подгружает колокольчик и значок сообщений
 		} catch (e) {
 			setNotifications((prev) => ({ ...prev, [key]: !next }));
 			if (e.status === 401) {
@@ -234,20 +235,26 @@ export default function SettingsTab() {
 				>
 					Новые сообщения
 				</Switch>
-				<Switch
-					checked={Boolean(notifications?.orders)}
-					onChange={() => toggleNotification('orders')}
-					disabled={!notifications}
-				>
-					{isFreelancer ? 'Новые объявления на заказы' : 'Новые отклики на заказы'}
-				</Switch>
+				{isFreelancer && (
+					<Switch
+						checked={Boolean(notifications?.orders)}
+						onChange={() => toggleNotification('orders')}
+						disabled={!notifications}
+					>
+						Новые объявления на заказы
+					</Switch>
+				)}
 				<Switch
 					checked={Boolean(notifications?.deals)}
 					onChange={() => toggleNotification('deals')}
 					disabled={!notifications}
 				>
-					Статус сделок
+					{isFreelancer ? 'Статус сделок' : 'Отклики и статус сделок'}
 				</Switch>
+				<p className={styles.warning}>
+					Выключенные уведомления не показываются в колокольчике, но не пропадают: включите снова, и
+					они вернутся.
+				</p>
 				{notifyError && (
 					<p className={styles.error} role="alert">
 						{notifyError}

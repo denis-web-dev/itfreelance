@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
+import Button from '../../../components/Button/Button';
 import OrderCard from '../../../components/OrderCard/OrderCard';
 import Pagination from '../../../components/Pagination/Pagination';
+import PersonCard from '../../../components/PersonCard/PersonCard';
 import { useAuth } from '../../../contexts/AuthContext';
+import { getFavoriteFreelancers, removeFavoriteFreelancer } from '../../../services/freelancersApi';
 import { getFavoriteOrders, removeFavorite } from '../../../services/ordersApi';
-import ComingSoon from './ComingSoon.jsx';
 import styles from './Tabs.module.css';
 
 const PAGE_SIZE = 10;
 
-function FavoriteOrders() {
-	const navigate = useNavigate();
+// Загрузка страницы избранного и удаление из него (общее для заказов и исполнителей)
+function useFavoritesList(fetchPage, removeOne) {
 	const { logout } = useAuth();
 	const [page, setPage] = useState(1);
 	const [reloadKey, setReloadKey] = useState(0);
@@ -25,7 +27,7 @@ function FavoriteOrders() {
 			setLoading(true);
 			setError('');
 			try {
-				const res = await getFavoriteOrders({ page, limit: PAGE_SIZE, signal: controller.signal });
+				const res = await fetchPage({ page, limit: PAGE_SIZE, signal: controller.signal });
 				setList({ items: res.data.items, pages: res.data.pages });
 				// Убрали последнюю карточку на странице: возвращаемся на предыдущую
 				if (res.data.items.length === 0 && page > 1) setPage(page - 1);
@@ -43,23 +45,28 @@ function FavoriteOrders() {
 
 		load();
 		return () => controller.abort();
-	}, [page, reloadKey, logout]);
+	}, [page, reloadKey, logout, fetchPage]);
 
-	// Сердечко на этой вкладке только убирает заказ из избранного
-	const handleRemove = async (orderId) => {
-		setList((prev) => ({ ...prev, items: prev.items.filter((item) => item.id !== orderId) }));
+	// Сердечко на этой вкладке только убирает из избранного
+	const handleRemove = async (id) => {
+		setList((prev) => ({ ...prev, items: prev.items.filter((item) => item.id !== id) }));
 		try {
-			await removeFavorite(orderId);
+			await removeOne(id);
 		} catch (e) {
 			if (e.status === 401) {
 				logout();
 				return;
 			}
 		}
-		// Перезагружаем: подтянется следующий заказ на страницу, а при ошибке вернётся удалённый
+		// Перезагружаем: подтянется следующая карточка, а при ошибке вернётся удалённая
 		setReloadKey((key) => key + 1);
 	};
 
+	return { list, loading, error, page, setPage, handleRemove };
+}
+
+function FavoritesShell({ state, emptyText, children }) {
+	const { list, loading, error, page, setPage } = state;
 	const empty = !loading && !error && list.items.length === 0;
 
 	return (
@@ -74,30 +81,64 @@ function FavoriteOrders() {
 					{error}
 				</p>
 			)}
-			{empty && <p className={styles.empty}>В избранном пока ничего нет</p>}
+			{empty && <p className={styles.empty}>{emptyText}</p>}
 
-			{list.items.length > 0 && (
-				<div className={styles.orders}>
-					{list.items.map((order) => (
-						<OrderCard
-							key={order.id}
-							order={order}
-							onDetails={(id) => navigate(`/orders/${id}`)}
-							onToggleFavorite={handleRemove}
-						/>
-					))}
-				</div>
-			)}
+			{list.items.length > 0 && children}
 
 			{!error && list.pages > 1 && <Pagination page={page} pages={list.pages} onChange={setPage} />}
 		</section>
 	);
 }
 
+function FavoriteOrders() {
+	const navigate = useNavigate();
+	const state = useFavoritesList(getFavoriteOrders, removeFavorite);
+
+	return (
+		<FavoritesShell state={state} emptyText="В избранном пока нет заказов">
+			<div className={styles.orders}>
+				{state.list.items.map((order) => (
+					<OrderCard
+						key={order.id}
+						order={order}
+						onDetails={(id) => navigate(`/orders/${id}`)}
+						onToggleFavorite={state.handleRemove}
+					/>
+				))}
+			</div>
+		</FavoritesShell>
+	);
+}
+
+function FavoriteFreelancers() {
+	const navigate = useNavigate();
+	const state = useFavoritesList(getFavoriteFreelancers, removeFavoriteFreelancer);
+
+	return (
+		<FavoritesShell state={state} emptyText="В избранном пока нет исполнителей">
+			<div className={styles.people}>
+				{state.list.items.map((item) => (
+					<PersonCard
+						key={item.id}
+						person={item}
+						experience={item.experience}
+						to={`/users/${item.id}`}
+						isFavorite
+						onToggleFavorite={() => state.handleRemove(item.id)}
+					>
+						<Button variant="primary" onClick={() => navigate(`/users/${item.id}`)}>
+							Посмотреть профиль
+						</Button>
+					</PersonCard>
+				))}
+			</div>
+		</FavoritesShell>
+	);
+}
+
 export default function FavoritesTab() {
 	const { isFreelancer } = useOutletContext();
 
-	// У заказчика в избранном исполнители: они появятся вместе с разделом «Исполнители»
-	if (!isFreelancer) return <ComingSoon title="Избранное" />;
-	return <FavoriteOrders />;
+	// У исполнителя в избранном заказы, у заказчика исполнители
+	return isFreelancer ? <FavoriteOrders /> : <FavoriteFreelancers />;
 }

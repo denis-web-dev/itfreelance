@@ -17,6 +17,7 @@ import AboutTab from './pages/Profile/tabs/AboutTab.jsx';
 import OrderDetails from './pages/OrderDetails/OrderDetails.jsx';
 import FavoritesTab from './pages/Profile/tabs/FavoritesTab.jsx';
 import SettingsTab from './pages/Profile/tabs/SettingsTab.jsx';
+import Freelancers from './pages/Freelancers/Freelancers.jsx';
 
 function App() {
 	return (
@@ -48,6 +49,7 @@ function App() {
 					<Route path="/profile-edit" element={<Navigate to="/profile/edit" replace />} />
 					<Route path="/orders" element={<Orders />} />
 					<Route path="/orders/:id" element={<OrderDetails />} />
+					<Route path="/freelancers" element={<Freelancers />} />
 					<Route path="/messages" element={<Messages />} />
 					<Route path="/messages/:id" element={<Chat />} />
 				</Route>
