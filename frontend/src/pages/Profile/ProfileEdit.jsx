@@ -6,6 +6,7 @@ import * as z from 'zod';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyProfile, updateMyProfile } from '../../services/profileApi';
 import { toFieldErrors } from '../../services/api';
+import { uploadAvatar } from '../../services/avatarApi';
 import { apiToForm, formToApi } from '../../utils/profileMapper';
 import styles from './ProfileEdit.module.css';
 import SaveButton from '../../components/ui/SaveButton/SaveButton';
@@ -58,6 +59,9 @@ const customerSchema = baseSchema.extend({
 	marketYears: z.string().trim().regex(/^\d+$/, 'Укажите количество лет числом'),
 });
 
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const AVATAR_MAX_SIZE = 5 * 1024 * 1024;
+
 const getSchema = (isFreelancer) => (isFreelancer ? freelancerSchema : customerSchema);
 
 export default function ProfileEdit() {
@@ -65,7 +69,8 @@ export default function ProfileEdit() {
 	const { user, updateUser, logout } = useAuth();
 	const isFreelancer = user?.role === 'FREELANCER';
 
-	const [avatarPreview, setAvatarPreview] = useState(user?.avatar || defaultAvatar);
+	const [avatarPreview, setAvatarPreview] = useState(user?.avatarUrl || defaultAvatar);
+	const [avatarFile, setAvatarFile] = useState(null);
 	const [isLoading, setIsLoading] = useState(true);
 	const [isSaving, setIsSaving] = useState(false);
 	const [status, setStatus] = useState(null);
@@ -96,6 +101,7 @@ export default function ProfileEdit() {
 			try {
 				const result = await getMyProfile();
 				if (!ignore) reset(apiToForm(result.data));
+				if (!ignore) setAvatarPreview(result.data.profile?.avatarUrl || defaultAvatar);
 			} catch (error) {
 				if (error.status === 401) {
 					logout();
@@ -121,7 +127,30 @@ export default function ProfileEdit() {
 		try {
 			const result = await updateMyProfile(formToApi(data, isFreelancer));
 			reset(apiToForm(result.data));
-			updateUser({ fullName: result.data.profile.fullName });
+			let avatarUrl = result.data.profile?.avatarUrl ?? null;
+
+			// Новое фото уходит вместе с сохранением профиля
+			if (avatarFile) {
+				try {
+					const uploaded = await uploadAvatar(avatarFile);
+					avatarUrl = uploaded.data.avatarUrl;
+					setAvatarFile(null);
+				} catch (avatarError) {
+					if (avatarError.status === 401) {
+						logout();
+						return;
+					}
+					updateUser({ fullName: result.data.profile.fullName });
+					setStatus({
+						type: 'error',
+						text: `Профиль сохранён, но фото не загрузилось: ${avatarError.message}`,
+					});
+					return;
+				}
+			}
+
+			// Имя и аватарка обновляются и в шапке сайта
+			updateUser({ fullName: result.data.profile.fullName, avatarUrl });
 			// После сохранения — в кабинет
 			navigate('/profile/about');
 		} catch (error) {
@@ -143,12 +172,24 @@ export default function ProfileEdit() {
 	};
 
 	const handleAvatarChange = (e) => {
-		const file = e.target.files[0];
-		if (file) {
-			const reader = new FileReader();
-			reader.onloadend = () => setAvatarPreview(reader.result);
-			reader.readAsDataURL(file);
+		const file = e.target.files?.[0];
+		e.target.value = ''; // чтобы тот же файл можно было выбрать ещё раз
+		if (!file) return;
+
+		if (!AVATAR_TYPES.includes(file.type)) {
+			setStatus({ type: 'error', text: 'Фото должно быть в формате JPG, PNG или WebP' });
+			return;
 		}
+		if (file.size > AVATAR_MAX_SIZE) {
+			setStatus({ type: 'error', text: 'Фото больше 5 МБ' });
+			return;
+		}
+
+		setStatus(null);
+		setAvatarFile(file);
+		const reader = new FileReader();
+		reader.onloadend = () => setAvatarPreview(reader.result);
+		reader.readAsDataURL(file);
 	};
 
 	if (isLoading) return <p className="container">Загрузка...</p>;

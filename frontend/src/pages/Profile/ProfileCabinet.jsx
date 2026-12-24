@@ -28,7 +28,7 @@ const loadOffer = async (orderId, freelancerId) => {
 };
 
 export default function ProfileCabinet() {
-	const { logout, user: me } = useAuth();
+	const { logout, user: me, updateUser } = useAuth();
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	// id есть только на странице чужого кабинета /users/:id
@@ -52,6 +52,8 @@ export default function ProfileCabinet() {
 				if (ignore) return;
 				setState({ loading: false, data: result.data, error: null });
 				setOffer(nextOffer);
+				// В своём кабинете держим аватарку в шапке свежей (вошли с другого устройства, сменили фото)
+				if (!viewedId) updateUser({ avatarUrl: result.data.profile?.avatarUrl ?? null });
 			} catch (error) {
 				if (error.status === 401) {
 					logout(); // сессия истекла: ProtectedRoute перенаправит на вход
@@ -65,7 +67,7 @@ export default function ProfileCabinet() {
 		return () => {
 			ignore = true;
 		};
-	}, [logout, viewedId, orderId]);
+	}, [logout, viewedId, orderId, updateUser]);
 
 	const runOfferAction = async (action) => {
 		if (busy) return;

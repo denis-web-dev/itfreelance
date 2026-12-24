@@ -3636,3 +3636,164 @@ describe('/wallet: демо-вывод исполнителя', () => {
 		expect(byCustomer.status).toBe(403);
 	});
 });
+const putAvatar = (token, file) => {
+	const req = request(app).put('/api/v1/avatars/me').set(authHeader(token));
+	return file
+		? req.attach('avatar', file.buffer, { filename: file.name, contentType: file.type })
+		: req;
+};
+const deleteAvatarReq = (token) => request(app).delete('/api/v1/avatars/me').set(authHeader(token));
+const avatarImage = (url) => request(app).get(url).buffer(true).parse(binaryParser);
+
+describe('Аватарка: загрузка и раздача', () => {
+	it('загрузка: адрес сохраняется в профиле, картинка отдаётся без входа квадратом 512×512 WebP', async () => {
+		const customer = await createCustomer();
+		const png = await sharp({
+			create: { width: 300, height: 120, channels: 3, background: '#3366ff' },
+		})
+			.png()
+			.toBuffer();
+
+		const res = await putAvatar(customer.accessToken, {
+			name: 'me.png',
+			type: 'image/png',
+			buffer: png,
+		});
+
+		expect(res.status).toBe(200);
+		const { avatarUrl } = res.body.data;
+		expect(avatarUrl).toMatch(/^\/api\/v1\/avatars\/[a-f0-9]{32}$/);
+		expect((await profileOf(customer.id)).avatarUrl).toBe(avatarUrl);
+
+		const image = await avatarImage(avatarUrl);
+		expect(image.status).toBe(200);
+		expect(image.headers['content-type']).toContain('image/webp');
+		expect(image.headers['x-content-type-options']).toBe('nosniff');
+		expect(image.headers['cache-control']).toContain('immutable');
+		const meta = await sharp(image.body).metadata();
+		expect([meta.format, meta.width, meta.height]).toEqual(['webp', 512, 512]);
+	});
+
+	it('загрузка работает и для исполнителя', async () => {
+		const freelancer = await createFreelancer();
+
+		const res = await putAvatar(freelancer.accessToken, {
+			name: 'me.png',
+			type: 'image/png',
+			buffer: await makePng(),
+		});
+
+		expect(res.status).toBe(200);
+	});
+
+	it('новая аватарка заменяет старую: старый адрес перестаёт работать, файл удаляется с диска', async () => {
+		const customer = await createCustomer();
+		const file = { name: 'me.png', type: 'image/png', buffer: await makePng() };
+		const first = await putAvatar(customer.accessToken, file);
+		const filesAfterFirst = await storedFilesCount();
+
+		const second = await putAvatar(customer.accessToken, file);
+
+		expect(second.body.data.avatarUrl).not.toBe(first.body.data.avatarUrl);
+		expect((await avatarImage(first.body.data.avatarUrl)).status).toBe(404);
+		expect((await avatarImage(second.body.data.avatarUrl)).status).toBe(200);
+		expect(await storedFilesCount()).toBe(filesAfterFirst);
+	});
+
+	it('неподходящие файлы отклоняются по содержимому: 400, адрес в профиле не меняется', async () => {
+		const customer = await createCustomer();
+		const bad = [
+			{ name: 'me.png', type: 'image/png', buffer: Buffer.from('<html><script>1</script></html>') },
+			{
+				name: 'run.png',
+				type: 'image/png',
+				buffer: Buffer.concat([Buffer.from('MZ'), Buffer.alloc(200, 1)]),
+			},
+			{
+				name: 'me.svg',
+				type: 'image/svg+xml',
+				buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'),
+			},
+			{ name: 'doc.pdf', type: 'application/pdf', buffer: PDF },
+		];
+		const before = await storedFilesCount();
+
+		for (const file of bad) {
+			const res = await putAvatar(customer.accessToken, file);
+			expect(res.status).toBe(400);
+		}
+
+		expect((await profileOf(customer.id)).avatarUrl).toBeNull();
+		expect(await storedFilesCount()).toBe(before);
+	});
+
+	it('без файла и слишком большой файл: 400', async () => {
+		const customer = await createCustomer();
+
+		const empty = await putAvatar(customer.accessToken);
+		const huge = await putAvatar(customer.accessToken, {
+			name: 'big.png',
+			type: 'image/png',
+			buffer: Buffer.alloc(5 * 1024 * 1024 + 1, 'a'),
+		});
+
+		expect(empty.status).toBe(400);
+		expect(huge.status).toBe(400);
+	});
+
+	it('без токена загрузка и удаление: 401', async () => {
+		const upload = await request(app).put('/api/v1/avatars/me');
+		const remove = await request(app).delete('/api/v1/avatars/me');
+
+		expect(upload.status).toBe(401);
+		expect(remove.status).toBe(401);
+	});
+
+	it('удаление: адрес сбрасывается, файл убирается, повторное удаление ничего не ломает', async () => {
+		const customer = await createCustomer();
+		const uploaded = await putAvatar(customer.accessToken, {
+			name: 'me.png',
+			type: 'image/png',
+			buffer: await makePng(),
+		});
+
+		const first = await deleteAvatarReq(customer.accessToken);
+		const second = await deleteAvatarReq(customer.accessToken);
+
+		expect(first.status).toBe(200);
+		expect(second.status).toBe(200);
+		expect((await profileOf(customer.id)).avatarUrl).toBeNull();
+		expect((await avatarImage(uploaded.body.data.avatarUrl)).status).toBe(404);
+	});
+
+	it('через раздачу аватарок нельзя достать ни вложения чата, ни чужие пути', async () => {
+		const { customer, conversationId } = await startDeal();
+		await sendWithFiles(customer.accessToken, conversationId, {
+			files: [{ name: 'ТЗ.pdf', type: 'application/pdf', buffer: PDF }],
+		});
+		const attachment = await prisma.attachment.findFirst();
+
+		const byKey = await avatarImage(`/api/v1/avatars/${attachment.storageKey}`);
+		const traversal = await avatarImage('/api/v1/avatars/..%2F..%2Fpackage.json');
+		const garbage = await avatarImage('/api/v1/avatars/not-a-key');
+
+		expect(byKey.status).toBe(404);
+		expect(traversal.status).toBe(404);
+		expect(garbage.status).toBe(404);
+	});
+
+	it('аватарка видна другим: в карточке заказа у заказчика есть адрес картинки', async () => {
+		const customer = await createCustomer();
+		const freelancer = await createFreelancer();
+		const order = await insertOrder(customer.id, { title: 'Заказ с аватаркой' });
+		const uploaded = await putAvatar(customer.accessToken, {
+			name: 'me.png',
+			type: 'image/png',
+			buffer: await makePng(),
+		});
+
+		const res = await getOrder(freelancer.accessToken, order.id);
+
+		expect(res.body.data.order.customer.avatarUrl).toBe(uploaded.body.data.avatarUrl);
+	});
+});

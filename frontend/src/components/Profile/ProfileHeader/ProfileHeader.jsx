@@ -6,6 +6,7 @@ import styles from './ProfileHeader.module.css';
 import NotificationsMenu from '../../NotificationsMenu/NotificationsMenu';
 import logoBlack from '../../../assets/img-header/Logo.png';
 import logoWhite from '../../../assets/img-header/Logo-white.png';
+import Avatar from '../../Avatar/Avatar';
 
 export default function ProfileHeader({ className = '', theme = 'light' }) {
 	const { user, logout } = useAuth();
@@ -101,7 +102,11 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 					</div>
 					{user && (
 						<Link to="/profile" className={styles.userInfo} aria-label="Личный кабинет">
-							<div className={styles.profileHeaderUser}>{}</div>
+							<Avatar
+								className={styles.profileHeaderUser}
+								src={user.avatarUrl}
+								name={user.fullName || user.email}
+							/>
 						</Link>
 					)}
 
@@ -134,14 +139,10 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 					{user && (
 						<div className={styles.mobileProfile}>
 							<div className={styles.mobileProfileAvatar}>
-								{user.avatar ? (
-									<img src={user.avatar} alt="" />
-								) : (
-									<span>{user.name?.[0]?.toUpperCase() ?? 'U'}</span>
-								)}
+								<Avatar src={user.avatarUrl} name={user.fullName || user.email} size={44} />
 							</div>
 							<div className={styles.mobileProfileInfo}>
-								<div className={styles.mobileProfileName}>{user.name ?? 'Пользователь'}</div>
+								<div className={styles.mobileProfileName}>{user.fullName ?? 'Пользователь'}</div>
 								<div className={styles.mobileProfileRole}>
 									{user.role ?? 'Общественное питание'}
 								</div>
