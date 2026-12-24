@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const email = z.string().trim().toLowerCase().email('Некорректный email');
 
-const password = z
+export const password = z
 	.string()
 	.min(8, 'Пароль должен быть не менее 8 символов')
 	.max(72, 'Пароль не должен быть длиннее 72 символов')

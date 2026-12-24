@@ -66,7 +66,10 @@ export const resetPassword = async ({ token, password }) => {
 		});
 		if (count === 0) throw ApiError.badRequest('Ссылка недействительна или устарела');
 
-		await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+				await tx.user.update({
+					where: { id: record.userId },
+					data: { passwordHash, passwordChangedAt: new Date() },
+				});
 		// Выходим со всех устройств: старые сессии больше не продлеваются
 		await tx.refreshToken.deleteMany({ where: { userId: record.userId } });
 		await tx.passwordResetToken.deleteMany({

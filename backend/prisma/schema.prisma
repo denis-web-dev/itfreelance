@@ -49,6 +49,9 @@ model User {
   attachments Attachment[] @relation("AttachmentUploader")
   reviewsWritten  Review[] @relation("ReviewAuthor")
   reviewsReceived Review[] @relation("ReviewTarget")
+  passwordChangedAt DateTime? // когда пароль меняли последний раз (null: ещё не меняли)
+  deletedAt         DateTime? // когда аккаунт удалён (обезличен)
+  settings          UserSettings?
 
   @@map("users")
 }
@@ -428,4 +431,16 @@ model Review {
   @@unique([dealId, authorId])
   @@index([targetId, createdAt])
   @@map("reviews")
+}
+
+// Настройки уведомлений: пока только запоминаются, на рассылку писем повлияют, когда она появится
+model UserSettings {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifyMessages Boolean  @default(true)
+  notifyOrders   Boolean  @default(false)
+  notifyDeals    Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+
+  @@map("user_settings")
 }

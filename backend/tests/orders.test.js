@@ -7,6 +7,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { readdir, rm } from 'node:fs/promises';
 import sharp from 'sharp';
+import { hashPassword } from '../src/utils/hash.js';
+
+const KNOWN_PASSWORD = 'Known1Password';
+// Ставим известный пароль: помощники тестов создают пользователей со своим
+const setKnownPassword = async (user) =>
+	prisma.user.update({
+		where: { id: user.id },
+		data: { passwordHash: await hashPassword(KNOWN_PASSWORD) },
+	});
+const deleteAccountReq = (token, password = KNOWN_PASSWORD) =>
+	request(app).delete('/api/v1/settings/account').set(authHeader(token)).send({ password });
 
 // Файлы чата в тестах пишутся во временную папку и удаляются в конце
 const attachmentsDir = path.join(os.tmpdir(), `itfreelance-attachments-${process.pid}`);
@@ -3795,5 +3806,67 @@ describe('Аватарка: загрузка и раздача', () => {
 		const res = await getOrder(freelancer.accessToken, order.id);
 
 		expect(res.body.data.order.customer.avatarUrl).toBe(uploaded.body.data.avatarUrl);
+	});
+});
+describe('Удаление аккаунта и сделки', () => {
+	it('незавершённая сделка не даёт удалить аккаунт ни заказчику, ни исполнителю: 409', async () => {
+		const { customer, freelancer } = await activeDeal();
+		await setKnownPassword(customer);
+		await setKnownPassword(freelancer);
+
+		const byCustomer = await deleteAccountReq(customer.accessToken);
+		const byFreelancer = await deleteAccountReq(freelancer.accessToken);
+
+		expect(byCustomer.status).toBe(409);
+		expect(byFreelancer.status).toBe(409);
+		expect((await prisma.user.findUnique({ where: { id: customer.id } })).isActive).toBe(true);
+	});
+
+	it('после прерывания сделки аккаунт удаляется', async () => {
+		const { customer, order } = await activeDeal();
+		await setKnownPassword(customer);
+		await cancelDealReq(customer.accessToken, order.id);
+
+		const res = await deleteAccountReq(customer.accessToken);
+
+		expect(res.status).toBe(200);
+	});
+
+	it('удалённый заказчик: открытые заказы сняты, у партнёра он «Удалённый пользователь», история цела', async () => {
+		const { customer, freelancer } = await completedDeal();
+		await setKnownPassword(customer);
+		await insertOrder(customer.id, { title: 'Открытый заказ' });
+
+		const res = await deleteAccountReq(customer.accessToken);
+
+		expect(res.status).toBe(200);
+		const open = await prisma.order.findFirst({ where: { title: 'Открытый заказ' } });
+		expect(open.status).toBe('CANCELLED');
+		const visible = await listOrders(freelancer.accessToken);
+		expect(visible.body.data.items.map((item) => item.title)).not.toContain('Открытый заказ');
+		const assigned = await listAssigned(freelancer.accessToken);
+		expect(assigned.body.data.items[0].customer.name).toBe('Удалённый пользователь');
+		expect(await prisma.deal.count()).toBe(1);
+		const chats = await conversationsOf(freelancer.accessToken);
+		expect(chats.body.data.items[0].partner.name).toBe('Удалённый пользователь');
+	});
+
+	it('удалённый исполнитель: ожидающие отклики убраны, завершённая сделка осталась', async () => {
+		const { customer, freelancer } = await completedDeal();
+		await setKnownPassword(freelancer);
+		const waiting = await insertOrder(customer.id, { title: 'Заказ с откликом' });
+		await respondTo(freelancer.accessToken, waiting.id);
+
+		const res = await deleteAccountReq(freelancer.accessToken);
+
+		expect(res.status).toBe(200);
+		expect(
+			await prisma.orderResponse.count({
+				where: { freelancerId: freelancer.id, status: 'PENDING' },
+			}),
+		).toBe(0);
+		expect(await prisma.deal.count()).toBe(1);
+		const detail = await getOrder(customer.accessToken, waiting.id);
+		expect(detail.body.data.order.responses).toHaveLength(0);
 	});
 });
