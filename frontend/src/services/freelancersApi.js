@@ -15,9 +15,6 @@ const toQuery = (params) => {
 export const getFreelancers = (params = {}, { signal } = {}) =>
 	authRequest(`${BASE}${toQuery(params)}`, { signal });
 
-// Какие значения опыта и региона есть у исполнителей (для выпадающих списков)
-export const getFreelancerFilters = ({ signal } = {}) => authRequest(`${BASE}/filters`, { signal });
-
 export const getFavoriteFreelancers = ({ page = 1, limit = 10, signal } = {}) =>
 	authRequest(`${BASE}/favorites${toQuery({ page, limit })}`, { signal });
 

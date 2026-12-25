@@ -12,7 +12,6 @@ const handler = (action) => async (req, res, next) => {
 export const list = handler((req) =>
 	freelancersService.listFreelancers(req.user.id, req.validatedQuery),
 );
-export const filters = handler(() => freelancersService.getFilterOptions());
 export const favorites = handler((req) =>
 	freelancersService.listFavorites(req.user.id, req.validatedQuery),
 );

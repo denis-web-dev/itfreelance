@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import {
 	addFavoriteFreelancer,
-	getFreelancerFilters,
 	getFreelancers,
 	removeFavoriteFreelancer,
 } from '../services/freelancersApi';
@@ -10,7 +9,7 @@ import {
 const PAGE_SIZE = 12;
 const FIRST_PAGE = { page: 1, limit: PAGE_SIZE };
 
-/** Список исполнителей: фильтры, постраничный вывод, значения для фильтров, избранное */
+/** Список исполнителей: фильтры, постраничный вывод, избранное */
 export function useFreelancers() {
 	const { logout } = useAuth();
 
@@ -19,7 +18,6 @@ export function useFreelancers() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(null);
 	const [filters, setFilters] = useState(FIRST_PAGE);
-	const [options, setOptions] = useState({ experience: [], region: [] });
 
 	useEffect(() => {
 		const controller = new AbortController();
@@ -50,25 +48,6 @@ export function useFreelancers() {
 
 		return () => controller.abort();
 	}, [filters, logout]);
-
-	// Значения для выпадающих списков загружаем один раз; без них страница всё равно работает
-	useEffect(() => {
-		let ignore = false;
-
-		async function loadOptions() {
-			try {
-				const res = await getFreelancerFilters();
-				if (!ignore) setOptions(res.data);
-			} catch (e) {
-				if (e.status === 401 && !ignore) logout();
-			}
-		}
-
-		loadOptions();
-		return () => {
-			ignore = true;
-		};
-	}, [logout]);
 
 	// При смене фильтров возвращаемся на первую страницу
 	const updateFilters = useCallback((next) => {
@@ -110,7 +89,6 @@ export function useFreelancers() {
 		loading,
 		error,
 		filters,
-		options,
 		updateFilters,
 		resetFilters,
 		setPage,

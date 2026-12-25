@@ -184,14 +184,14 @@ describe('PUT /profile/me: права и целостность данных', (
 		const user = await createUser({ role: 'FREELANCER' });
 
 		await updateProfile(user.accessToken, {
-			experience: '3 года',
+			experience: 'От 3 до 5 лет',
 			rate: 1500,
 			companyName: 'ООО Тест',
 			marketYears: 5,
 		});
 
 		const profile = await profileOf(user.id);
-		expect(profile.experience).toBe('3 года');
+		expect(profile.experience).toBe('От 3 до 5 лет');
 		expect(profile.rate).toBe(1500);
 		expect(profile.companyName).toBeNull();
 		expect(profile.marketYears).toBeNull();
@@ -218,11 +218,11 @@ describe('PUT /profile/me: права и целостность данных', (
 		const user = await createUser();
 		await updateProfile(user.accessToken, { region: 'Москва' });
 
-		await updateProfile(user.accessToken, { sphere: 'Frontend Developer' });
+		await updateProfile(user.accessToken, { sphere: 'Frontend разработка' });
 
 		const profile = await profileOf(user.id);
 		expect(profile.region).toBe('Москва');
-		expect(profile.sphere).toBe('Frontend Developer');
+		expect(profile.sphere).toBe('Frontend разработка');
 	});
 
 	it.each([
@@ -245,6 +245,19 @@ describe('PUT /profile/me: права и целостность данных', (
 		expect(res.status).toBe(200);
 		expect((await profileOf(user.id)).fullName).toBe('Иван Петров');
 	});
+		it('заказчик пишет сферу деятельности своими словами, а регион выбирает из справочника', async () => {
+			const user = await createUser({ email: 'boss@example.com', role: 'CUSTOMER' });
+
+			const ok = await updateProfile(user.accessToken, {
+				sphere: 'Общественное питание',
+				region: 'Свердловская область',
+			});
+			const bad = await updateProfile(user.accessToken, { region: 'Нарния' });
+
+			expect(ok.status).toBe(200);
+			expect((await profileOf(user.id)).sphere).toBe('Общественное питание');
+			expect(bad.status).toBe(400);
+		});
 });
 
 describe('PUT /profile/me: валидация', () => {
@@ -252,6 +265,9 @@ describe('PUT /profile/me: валидация', () => {
 		['site', { site: 'javascript:alert(1)' }],
 		['site', { site: 'ftp://example.com/file' }],
 		['site', { site: 'не ссылка' }],
+		['region', { region: 'Нарния' }],
+		['experience', { experience: '3 года' }],
+		['sphere', { sphere: 'Frontend Developer' }],
 		['about', { about: 'я'.repeat(501) }],
 		['phone', { phone: 'abc' }],
 		['rate', { rate: -1 }],

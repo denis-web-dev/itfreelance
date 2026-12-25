@@ -1,6 +1,6 @@
 import prisma from '../../../lib/prisma.js';
 import ApiError from '../../../utils/ApiError.js';
-import { REGIONS } from '../../../constants/regions.js';
+
 
 // Служебные символы LIKE ищем как обычные
 const escapeLike = (value) => value.replace(/[\\%_]/g, '\\$&');
@@ -46,15 +46,29 @@ const favoriteIdsOf = async (viewerId, profiles) => {
 
 export const listFreelancers = async (
 	viewerId,
-	{ page, limit, experience, region, minRating, search },
+	{ page, limit, experience, sphere, minRating, search },
 ) => {
 	const where = { ...activeFreelancer };
 	if (experience) where.experience = experience;
-	if (region) where.region = region;
+	if (sphere) where.sphere = sphere;
 	if (minRating !== undefined) where.ratingAvg = { gte: minRating };
-	if (search) {
-		const contains = { contains: escapeLike(search), mode: 'insensitive' };
-		where.OR = [{ fullName: contains }, { sphere: contains }, { about: contains }];
+
+	// Ключевые слова: каждое слово должно встретиться хотя бы в одном из полей
+	// (имя, сфера, опыт, регион, «о себе»), поэтому «backend казань» найдёт нужного человека
+	const words = (search ?? '').split(/\s+/).filter(Boolean).slice(0, 6);
+	if (words.length > 0) {
+		where.AND = words.map((word) => {
+			const contains = { contains: escapeLike(word), mode: 'insensitive' };
+			return {
+				OR: [
+					{ fullName: contains },
+					{ sphere: contains },
+					{ experience: contains },
+					{ region: contains },
+					{ about: contains },
+				],
+			};
+		});
 	}
 
 	const [total, rows] = await Promise.all([
@@ -79,27 +93,6 @@ export const listFreelancers = async (
 		total,
 		page,
 		pages: Math.ceil(total / limit),
-	};
-};
-
-// Значения для выпадающих списков: какой опыт указан у исполнителей и в каких регионах из справочника они есть
-export const getFilterOptions = async () => {
-	const experienceRows = await prisma.profile.findMany({
-		where: { ...activeFreelancer, experience: { not: null } },
-		distinct: ['experience'],
-		select: { experience: true },
-		orderBy: { experience: 'asc' },
-	});
-	const regionRows = await prisma.profile.findMany({
-		where: { ...activeFreelancer, region: { not: null } },
-		distinct: ['region'],
-		select: { region: true },
-	});
-
-	const present = new Set(regionRows.map((row) => row.region));
-	return {
-		experience: experienceRows.map((row) => row.experience).filter(Boolean),
-		region: REGIONS.filter((name) => present.has(name)),
 	};
 };
 

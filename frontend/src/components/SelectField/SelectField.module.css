@@ -1,0 +1,66 @@
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 100%;
+}
+
+.label {
+	font-family: var(--font-secondery);
+	font-size: 14px;
+	color: #7b7b7b;
+}
+
+.control {
+	position: relative;
+}
+
+.select {
+	width: 100%;
+	height: 56px;
+	padding: 0 52px 0 22px;
+	border: 1.5px solid #b7b7b7;
+	border-radius: 100px;
+	background: #fff;
+	font-family: var(--font-secondery);
+	font-size: 18px;
+	color: #1a1a1a;
+	appearance: none;
+	cursor: pointer;
+	transition: border-color 0.2s;
+}
+
+.select:focus {
+	outline: none;
+	border-color: #37f737;
+}
+
+.empty {
+	color: #8a8a8a;
+}
+
+.invalid {
+	border-color: #cc4422;
+}
+
+.caret {
+	position: absolute;
+	top: 50%;
+	right: 20px;
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+
+.error {
+	font-family: var(--font-secondery);
+	font-size: 14px;
+	color: #cc4422;
+}
+
+@media (max-width: 480px) {
+	.select {
+		height: 52px;
+		padding-left: 18px;
+		font-size: 16px; /* меньше 16px iOS увеличивает страницу при фокусе */
+	}
+}
