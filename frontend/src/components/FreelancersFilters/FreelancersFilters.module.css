@@ -6,17 +6,17 @@
 	margin-bottom: 24px;
 }
 
-/* На широком экране панель «растворяется»: поля идут в одну строку с поиском */
-.panel {
+/* На широком экране «растворяется»: поля идут в одну строку с поиском */
+.inline {
 	display: contents;
 }
 
-.toggle {
-	flex: none;
+.search {
+	flex: 1;
 }
 
-/* Выключенный переключатель серый (двойной класс, чтобы перебить базовый зелёный) */
-.bar .toggleOff {
+/* Выключенный переключатель серый (два класса, чтобы перебить базовый зелёный) */
+.toggleBtn.toggleOff {
 	background: #dedede;
 }
 
@@ -34,21 +34,142 @@
 	display: none;
 }
 
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* ===== Нижняя шторка (на телефоне) ===== */
+
+.sheetRoot {
+	position: relative;
+	z-index: 1000;
+}
+
+.backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.5);
+}
+
+.sheetContainer {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+}
+
+.sheet {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	max-width: 560px;
+	max-height: 90vh;
+	max-height: 90dvh;
+	overflow: hidden;
+	border-radius: 28px 28px 0 0;
+	background: #fff;
+	box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.handle {
+	flex: none;
+	width: 56px;
+	height: 5px;
+	margin: 10px auto 6px;
+	border-radius: 3px;
+	background: #1a1a1a;
+}
+
+/* Поля листаются, кнопки внизу остаются на месте */
+.sheetBody {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 16px;
+	min-height: 0;
+	padding: 12px 16px 16px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.sheetSearch {
+	position: relative;
+	flex: none;
+	width: 100%;
+	min-width: 0;
+}
+
+.sheetSearchIcon {
+	display: flex;
+	padding: 5px 0 0 26px;
+}
+
+/* Два класса: перебивают фиксированную ширину базового поля */
+.sheetBody .fullWidth {
+	width: 100%;
+}
+
+/* Список открывается внутри шторки и раздвигает её, а не уходит за край */
+.sheetBody [role='listbox'] {
+	position: static;
+	max-height: 220px;
+}
+
+.sheetFooter {
+	display: flex;
+	flex: none;
+	gap: 12px;
+	padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+	border-top: 1px solid #e5e5e5;
+	background: #fff;
+}
+
+.show,
+.clear {
+	flex: 1;
+	height: 52px;
+	border-radius: 100px;
+	font-family: var(--font-primary);
+	font-size: 17px;
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.show {
+	background: #37f737;
+	color: #1a1a1a;
+}
+
+.show:hover {
+	background: #1a1a1a;
+	color: #fff;
+}
+
+.clear {
+	background: #ebebeb;
+	color: #1a1a1a;
+}
+
 @media (max-width: 700px) {
 	.bar {
 		gap: 12px;
 	}
 
-	/* Первой строкой поиск и кнопка настроек, ниже панель фильтров */
-	.bar > .search {
-		order: -2;
-		flex: 1;
-		width: auto;
+	.inline {
+		display: none;
+	}
+
+	.search {
 		min-width: 0;
 	}
 
 	.mobileToggle {
-		order: -1;
 		display: flex;
 		flex: none;
 		align-items: center;
@@ -61,20 +182,16 @@
 		cursor: pointer;
 	}
 
-	.panel {
+	/* Есть выбранные фильтры: кнопка зелёная, чтобы это было видно */
+	.mobileToggleActive {
+		background: #37f737;
+		color: #1a1a1a;
+	}
+}
+
+/* На широком экране шторки нет, даже если окно сузили и расширили обратно */
+@media (min-width: 701px) {
+	.sheetRoot {
 		display: none;
-		order: 0;
-		flex-basis: 100%;
-		flex-direction: column;
-		align-items: stretch;
-		gap: 16px;
-	}
-
-	.panelOpen {
-		display: flex;
-	}
-
-	.reset {
-		align-self: flex-start;
 	}
 }

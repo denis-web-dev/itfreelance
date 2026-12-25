@@ -4042,12 +4042,14 @@ describe('GET /freelancers: страница «Исполнители»', () => 
 		expect(anonymous.status).toBe(401);
 	});
 
-	it('значения для фильтров берутся из реальных профилей, скрытые не попадают', async () => {
+	it('значения для фильтров: регионы только из справочника и только у действующих исполнителей', async () => {
 		const customer = await createCustomer();
 		const visible = await createFreelancer('visible@example.com');
 		const hidden = await createFreelancer('hidden@example.com');
-		await setProfile(visible, { experience: '7 лет', region: 'Тула' });
-		await setProfile(hidden, { experience: 'Скрытый опыт', region: 'Скрытый город' });
+		const legacy = await createFreelancer('legacy@example.com');
+		await setProfile(visible, { experience: '7 лет', region: 'Тульская область' });
+		await setProfile(hidden, { experience: 'Скрытый опыт', region: 'Московская область' });
+		await setProfile(legacy, { region: 'Тула' }); // старое значение «от руки», в справочнике его нет
 		await prisma.user.update({ where: { id: hidden.id }, data: { isActive: false } });
 
 		const res = await request(app)
@@ -4056,9 +4058,8 @@ describe('GET /freelancers: страница «Исполнители»', () => 
 
 		expect(res.status).toBe(200);
 		expect(res.body.data.experience).toContain('7 лет');
-		expect(res.body.data.region).toContain('Тула');
 		expect(res.body.data.experience).not.toContain('Скрытый опыт');
-		expect(res.body.data.region).not.toContain('Скрытый город');
+		expect(res.body.data.region).toEqual(['Тульская область']);
 	});
 });
 
