@@ -83,14 +83,6 @@
 	transition: all 0.2s;
 }
 
-/* БЫЛО */
-/* .profileHeaderEmailLink {
-	position: relative;
-	top: 16px;
-	left: 15px;
-} */
-
-/* СТАЛО */
 .profileHeaderEmailLink {
 	position: relative;
 	display: inline-flex;
@@ -116,36 +108,23 @@
 	background: #ffcb30;
 }
 
-/* Адаптив */
-/* @media (max-width: 1200px) {
-	.nav {
-		margin-left: 40px;
-	}
+/* Белая карточка «Заказы» / «Исполнители» вверху мобильного меню */
+.mobileTopLinks {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 12px 0;
+	padding: 12px 22px;
+	border-radius: 28px;
+	background: #fff;
 }
 
-@media (max-width: 768px) {
-	.headerInner {
-		flex-direction: column;
-		gap: 15px;
-	}
-	.nav {
-		margin-left: 0;
-	}
-} */
-
-/* ============================================================
-   АДАПТИВ
-   1920px → 1440px → планшет (1024/768) → мобилка (600/375)
-   Базовые правила выше не трогаем — только переопределяем.
-   ============================================================ */
-
-/* ---------- 1920px+: ограничиваем ширину шапки ---------- */
-/* @media (min-width: 1600px) {
-	.headerInner {
-		max-width: 1600px;
-		margin: 0 auto;
-	}
-} */
+.mobileTopLink {
+	padding: 14px 0;
+	font-family: var(--font-primary);
+	font-size: 24px;
+	color: #1a1a1a;
+}
 
 /* ---------- 1440px ---------- */
 @media (max-width: 1440px) {
@@ -291,6 +270,12 @@
 		height: 10px;
 		top: -3px;
 		right: -3px;
+	}
+}
+
+@media (max-width: 480px) {
+	.mobileTopLink {
+		font-size: 22px;
 	}
 }
 

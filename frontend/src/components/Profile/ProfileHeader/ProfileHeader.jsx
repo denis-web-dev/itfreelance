@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useState, useRef } from 'react';
 import { getUnreadCount } from '../../../services/conversationsApi';
+import { getWallet } from '../../../services/walletApi';
 import { useAuth } from '../../../contexts/AuthContext';
 import styles from './ProfileHeader.module.css';
 import NotificationsMenu from '../../NotificationsMenu/NotificationsMenu';
@@ -14,6 +15,7 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 
 	const [unread, setUnread] = useState(0);
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const [balance, setBalance] = useState(null);
 	const menuRef = useRef(null);
 
 	useEffect(() => {
@@ -57,6 +59,18 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 	}, [isMenuOpen]);
 
 	const closeMenu = () => setIsMenuOpen(false);
+	// При открытии меню подгружаем реальный баланс
+	const toggleMenu = async () => {
+		const next = !isMenuOpen;
+		setIsMenuOpen(next);
+		if (!next || !user) return;
+		try {
+			const res = await getWallet();
+			setBalance(res.data.balance);
+		} catch {
+			// Баланс в меню не критичен: покажем без него
+		}
+	};
 
 	return (
 		<header className={`${styles.headerProfile} ${styles[theme]} ${className}`}>
@@ -117,7 +131,7 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 						aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
 						aria-expanded={isMenuOpen}
 						aria-controls="mobile-menu"
-						onClick={() => setIsMenuOpen((v) => !v)}
+						onClick={toggleMenu}
 					>
 						<span className={styles.burgerLine} />
 						<span className={styles.burgerLine} />
@@ -144,7 +158,7 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 							<div className={styles.mobileProfileInfo}>
 								<div className={styles.mobileProfileName}>{user.fullName ?? 'Пользователь'}</div>
 								<div className={styles.mobileProfileRole}>
-									{user.role ?? 'Общественное питание'}
+									{user.sphere || (user.role === 'FREELANCER' ? 'Исполнитель' : 'Заказчик')}
 								</div>
 							</div>
 						</div>
@@ -153,10 +167,20 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 					{/* Баланс */}
 					<div className={styles.mobileBalance}>
 						<span className={styles.mobileBalanceValue}>
-							{user?.balance != null ? `${user.balance.toLocaleString('ru-RU')} ₽` : '0 ₽'}
+							{balance != null ? `${balance.toLocaleString('ru-RU')} ₽` : '— ₽'}
 						</span>
 						<span className={styles.mobileBalanceLabel}>Баланс</span>
 					</div>
+
+					{/* Основные разделы сайта: в верхней строке на телефоне их нет */}
+					<nav className={styles.mobileTopLinks} aria-label="Разделы сайта">
+						<Link to="/orders" className={styles.mobileTopLink} onClick={closeMenu}>
+							Заказы
+						</Link>
+						<Link to="/freelancers" className={styles.mobileTopLink} onClick={closeMenu}>
+							Исполнители
+						</Link>
+					</nav>
 
 					<div className={styles.mobileDivider} />
 
@@ -264,8 +288,9 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 						<Link to="/profile/edit" className={styles.mobileAction} onClick={closeMenu}>
 							Редактировать профиль
 						</Link>
-						<Link to="/balance/topup" className={styles.mobileAction} onClick={closeMenu}>
-							Пополнить баланс
+						{/* Баланс и операции с ним находятся во вкладке «Сделки» */}
+						<Link to="/profile/deals" className={styles.mobileAction} onClick={closeMenu}>
+							{user?.role === 'FREELANCER' ? 'Вывести деньги' : 'Пополнить баланс'}
 						</Link>
 						<Link to="/profile/settings" className={styles.mobileAction} onClick={closeMenu}>
 							Настройки

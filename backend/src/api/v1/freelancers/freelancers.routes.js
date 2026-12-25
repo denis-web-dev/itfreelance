@@ -13,7 +13,6 @@ const router = Router();
 router.use(protect);
 
 router.get('/', validateQuery(listFreelancersQuerySchema), freelancersController.list);
-router.get('/filters', freelancersController.filters); // до '/:id/...'
 router.get(
 	'/favorites',
 	requireRole('CUSTOMER'),

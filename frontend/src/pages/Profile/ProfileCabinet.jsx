@@ -56,7 +56,12 @@ export default function ProfileCabinet() {
 				setState({ loading: false, data: result.data, error: null });
 				setOffer(nextOffer);
 				// В своём кабинете держим аватарку в шапке свежей (вошли с другого устройства, сменили фото)
-				if (!viewedId) updateUser({ avatarUrl: result.data.profile?.avatarUrl ?? null });
+				if (!viewedId) {
+					updateUser({
+						avatarUrl: result.data.profile?.avatarUrl ?? null,
+						sphere: result.data.profile?.sphere ?? null,
+					});
+				}
 			} catch (error) {
 				if (error.status === 401) {
 					logout(); // сессия истекла: ProtectedRoute перенаправит на вход

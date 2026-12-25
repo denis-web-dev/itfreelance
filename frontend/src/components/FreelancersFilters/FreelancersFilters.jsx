@@ -10,11 +10,22 @@ import {
 	Transition,
 } from '@headlessui/react';
 import clsx from 'clsx';
+import { EXPERIENCE_LEVELS, FREELANCER_SPHERES } from '../../constants/profileOptions';
 import base from '../OrdersFilters/OrdersFilters.module.css';
 import styles from './FreelancersFilters.module.css';
 
 const RATING_THRESHOLD = 4.8;
-const EMPTY_DRAFT = { experience: '', region: '', rating: false, search: '' };
+const EMPTY_DRAFT = { experience: '', sphere: '', rating: false, search: '' };
+
+// Заданные списки: пустое значение значит «не выбрано»
+const EXPERIENCE_OPTIONS = [
+	{ label: 'Любой', value: '' },
+	...EXPERIENCE_LEVELS.map((value) => ({ label: value, value })),
+];
+const SPHERE_OPTIONS = [
+	{ label: 'Не выбрано', value: '' },
+	...FREELANCER_SPHERES.map((value) => ({ label: value, value })),
+];
 
 function FilterSelect({ label, value, options, onChange, className }) {
 	const selected = options.find((option) => option.value === value) ?? options[0];
@@ -96,24 +107,15 @@ function SearchIcon() {
 	);
 }
 
-export default function FreelancersFilters({ filters, options, onChange, onReset }) {
+export default function FreelancersFilters({ filters, onChange, onReset }) {
 	const [search, setSearch] = useState(filters.search || '');
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [draft, setDraft] = useState(EMPTY_DRAFT);
 
 	const ratingOn = Boolean(filters.minRating);
 	const hasFilters = Boolean(
-		filters.experience || filters.region || filters.minRating || filters.search,
+		filters.experience || filters.sphere || filters.minRating || filters.search,
 	);
-
-	const experienceOptions = [
-		{ label: 'Любой', value: '' },
-		...options.experience.map((value) => ({ label: value, value })),
-	];
-	const regionOptions = [
-		{ label: 'Не выбрано', value: '' },
-		...options.region.map((value) => ({ label: value, value })),
-	];
 
 	const handleSearch = (e) => {
 		e.preventDefault();
@@ -129,7 +131,7 @@ export default function FreelancersFilters({ filters, options, onChange, onReset
 	const openSheet = () => {
 		setDraft({
 			experience: filters.experience || '',
-			region: filters.region || '',
+			sphere: filters.sphere || '',
 			rating: Boolean(filters.minRating),
 			search: filters.search || '',
 		});
@@ -139,7 +141,7 @@ export default function FreelancersFilters({ filters, options, onChange, onReset
 	const applySheet = () => {
 		onChange({
 			experience: draft.experience || undefined,
-			region: draft.region || undefined,
+			sphere: draft.sphere || undefined,
 			minRating: draft.rating ? RATING_THRESHOLD : undefined,
 			search: draft.search.trim() || undefined,
 		});
@@ -156,14 +158,14 @@ export default function FreelancersFilters({ filters, options, onChange, onReset
 				<FilterSelect
 					label="Опыт работы"
 					value={filters.experience || ''}
-					options={experienceOptions}
+					options={EXPERIENCE_OPTIONS}
 					onChange={(value) => onChange({ experience: value || undefined })}
 				/>
 				<FilterSelect
-					label="Регион"
-					value={filters.region || ''}
-					options={regionOptions}
-					onChange={(value) => onChange({ region: value || undefined })}
+					label="Сфера деятельности"
+					value={filters.sphere || ''}
+					options={SPHERE_OPTIONS}
+					onChange={(value) => onChange({ sphere: value || undefined })}
 				/>
 				<RatingToggle
 					checked={ratingOn}
@@ -184,6 +186,7 @@ export default function FreelancersFilters({ filters, options, onChange, onReset
 					type="search"
 					className={base.searchInput}
 					placeholder="Ключевые слова"
+					title="Имя, сфера деятельности, регион или опыт"
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
 					aria-label="Поиск исполнителей"
@@ -228,15 +231,15 @@ export default function FreelancersFilters({ filters, options, onChange, onReset
 								className={styles.fullWidth}
 								label="Опыт работы"
 								value={draft.experience}
-								options={experienceOptions}
+								options={EXPERIENCE_OPTIONS}
 								onChange={(value) => patchDraft({ experience: value })}
 							/>
 							<FilterSelect
 								className={styles.fullWidth}
-								label="Регион"
-								value={draft.region}
-								options={regionOptions}
-								onChange={(value) => patchDraft({ region: value })}
+								label="Сфера деятельности"
+								value={draft.sphere}
+								options={SPHERE_OPTIONS}
+								onChange={(value) => patchDraft({ sphere: value })}
 							/>
 							<RatingToggle
 								checked={draft.rating}

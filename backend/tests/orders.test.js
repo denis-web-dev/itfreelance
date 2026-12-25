@@ -3972,7 +3972,7 @@ describe('GET /freelancers: страница «Исполнители»', () => 
 		expect(res.body.data.items[2].rating).toBeNull();
 	});
 
-	it('фильтры: опыт, регион, рейтинг и поиск (в том числе «%» как обычный символ)', async () => {
+	it('фильтры: опыт, сфера, рейтинг; поиск по словам в имени, регионе, опыте и сфере', async () => {
 		const customer = await createCustomer();
 		const anna = await createFreelancer('anna@example.com');
 		const boris = await createFreelancer('boris@example.com');
@@ -3980,7 +3980,7 @@ describe('GET /freelancers: страница «Исполнители»', () => 
 		await setProfile(anna, {
 			fullName: 'Анна Смирнова',
 			sphere: 'UX/UI-дизайн',
-			experience: '5 лет',
+			experience: 'От 5 до 10 лет',
 			region: 'Москва',
 			ratingAvg: 4.9,
 			ratingCount: 4,
@@ -3989,8 +3989,8 @@ describe('GET /freelancers: страница «Исполнители»', () => 
 		await setProfile(boris, {
 			fullName: 'Борис Орлов',
 			sphere: 'Backend разработка',
-			experience: '3 года',
-			region: 'Казань',
+			experience: 'От 3 до 5 лет',
+			region: 'Республика Татарстан',
 			ratingAvg: 4.2,
 			ratingCount: 2,
 			about: 'Скидка 100% на старт',
@@ -3998,18 +3998,35 @@ describe('GET /freelancers: страница «Исполнители»', () => 
 		await setProfile(vera, {
 			fullName: 'Вера Лис',
 			sphere: 'QA тестирование',
-			experience: '5 лет',
-			region: 'Казань',
+			experience: 'От 5 до 10 лет',
+			region: 'Республика Татарстан',
 		});
 		const ask = (query) => listFreelancers(customer.accessToken, query);
 
-		expect(nameList(await ask({ experience: '5 лет' }))).toEqual(['Анна Смирнова', 'Вера Лис']);
-		expect(nameList(await ask({ region: 'Казань' }))).toEqual(['Борис Орлов', 'Вера Лис']);
+		expect(nameList(await ask({ experience: 'От 5 до 10 лет' }))).toEqual([
+			'Анна Смирнова',
+			'Вера Лис',
+		]);
+		expect(nameList(await ask({ sphere: 'Backend разработка' }))).toEqual(['Борис Орлов']);
 		expect(nameList(await ask({ minRating: 4.8 }))).toEqual(['Анна Смирнова']);
+		expect(
+			nameList(await ask({ experience: 'От 5 до 10 лет', sphere: 'QA тестирование' })),
+		).toEqual(['Вера Лис']);
+
+		// Ключевые слова: имя, сфера, регион, опыт, «о себе», регистр не важен
 		expect(nameList(await ask({ search: 'BACKEND' }))).toEqual(['Борис Орлов']);
 		expect(nameList(await ask({ search: 'интерфейсы' }))).toEqual(['Анна Смирнова']);
+		expect(nameList(await ask({ search: 'москва' }))).toEqual(['Анна Смирнова']);
+		expect(nameList(await ask({ search: 'татарстан' }))).toEqual(['Борис Орлов', 'Вера Лис']);
+		expect(nameList(await ask({ search: '3 до 5' }))).toEqual(['Борис Орлов']);
+		// Несколько слов: нужны все, но каждое может быть в своём поле
+		expect(nameList(await ask({ search: 'татарстан тестирование' }))).toEqual(['Вера Лис']);
+		// «%» это обычный символ, а не маска
 		expect(nameList(await ask({ search: '%' }))).toEqual(['Борис Орлов']);
-		expect(nameList(await ask({ experience: '5 лет', region: 'Казань' }))).toEqual(['Вера Лис']);
+		// Поиск и фильтры работают вместе
+		expect(nameList(await ask({ search: 'татарстан', experience: 'От 5 до 10 лет' }))).toEqual([
+			'Вера Лис',
+		]);
 	});
 
 	it('постраничный вывод и проверка параметров', async () => {
@@ -4024,7 +4041,13 @@ describe('GET /freelancers: страница «Исполнители»', () => 
 		expect(first.body.data).toMatchObject({ total: 3, page: 1, pages: 2 });
 		expect(first.body.data.items).toHaveLength(2);
 		expect(second.body.data.items).toHaveLength(1);
-		for (const query of [{ page: 0 }, { limit: 51 }, { minRating: 6 }]) {
+		for (const query of [
+			{ page: 0 },
+			{ limit: 51 },
+			{ minRating: 6 },
+			{ sphere: 'Нарния' },
+			{ experience: '3 года' },
+		]) {
 			const res = await listFreelancers(customer.accessToken, query);
 			expect(res.status).toBe(400);
 		}
@@ -4040,26 +4063,6 @@ describe('GET /freelancers: страница «Исполнители»', () => 
 		expect(res.status).toBe(200);
 		expect(res.body.data.items.every((item) => item.isFavorite === false)).toBe(true);
 		expect(anonymous.status).toBe(401);
-	});
-
-	it('значения для фильтров: регионы только из справочника и только у действующих исполнителей', async () => {
-		const customer = await createCustomer();
-		const visible = await createFreelancer('visible@example.com');
-		const hidden = await createFreelancer('hidden@example.com');
-		const legacy = await createFreelancer('legacy@example.com');
-		await setProfile(visible, { experience: '7 лет', region: 'Тульская область' });
-		await setProfile(hidden, { experience: 'Скрытый опыт', region: 'Московская область' });
-		await setProfile(legacy, { region: 'Тула' }); // старое значение «от руки», в справочнике его нет
-		await prisma.user.update({ where: { id: hidden.id }, data: { isActive: false } });
-
-		const res = await request(app)
-			.get(`${FREELANCERS}/filters`)
-			.set(authHeader(customer.accessToken));
-
-		expect(res.status).toBe(200);
-		expect(res.body.data.experience).toContain('7 лет');
-		expect(res.body.data.experience).not.toContain('Скрытый опыт');
-		expect(res.body.data.region).toEqual(['Тульская область']);
 	});
 });
 

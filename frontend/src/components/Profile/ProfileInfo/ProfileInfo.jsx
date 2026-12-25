@@ -1,7 +1,10 @@
 import InputForm from '../../../components/InputForm/InputForm';
+import SelectField from '../../../components/SelectField/SelectField';
 import styles from './ProfileInfo.module.css';
 import { Controller } from 'react-hook-form';
 import PhoneInput from '../../../components/PhoneInput/PhoneInput';
+import { REGIONS } from '../../../constants/regions';
+import { EXPERIENCE_LEVELS, FREELANCER_SPHERES } from '../../../constants/profileOptions';
 
 export default function ProfileInfo({
 	control,
@@ -53,24 +56,39 @@ export default function ProfileInfo({
 									placeholderShift="400px"
 								/>
 							)}
-							<InputForm
-								className={styles.regionInput}
-								label="Регион *"
-								placeholder="Регион *"
-								field={register('region')}
-								error={errors.region}
-								inputSize="profile"
-								placeholderShift="500px"
+
+							<Controller
+								name="region"
+								control={control}
+								render={({ field }) => (
+									<SelectField
+										label="Регион *"
+										placeholder="Выберите регион"
+										options={REGIONS}
+										value={field.value}
+										onChange={field.onChange}
+										onBlur={field.onBlur}
+										error={errors.region}
+									/>
+								)}
 							/>
 
 							{isFreelancer ? (
 								<>
-									<InputForm
-										label="Опыт работы *"
-										placeholder="Опыт работы"
-										field={register('experience')}
-										error={errors.experience}
-										inputSize="profile"
+									<Controller
+										name="experience"
+										control={control}
+										render={({ field }) => (
+											<SelectField
+												label="Опыт работы *"
+												placeholder="Выберите опыт"
+												options={EXPERIENCE_LEVELS}
+												value={field.value}
+												onChange={field.onChange}
+												onBlur={field.onBlur}
+												error={errors.experience}
+											/>
+										)}
 									/>
 									<InputForm
 										label="Ставка руб/час"
@@ -81,24 +99,41 @@ export default function ProfileInfo({
 									/>
 								</>
 							) : (
-								<>
-									<InputForm
-										label="Кол-во лет на рынке *"
-										placeholder="Кол-во лет на рынке *"
-										field={register('marketYears')}
-										error={errors.marketYears}
-										inputSize="profile"
-									/>
-								</>
-							)}
-							<div className={styles.fullWidth}>
 								<InputForm
-									label="Сфера деятельности *"
-									placeholder="Сфера деятельности *"
-									field={register('sphere')}
-									error={errors.sphere}
+									label="Кол-во лет на рынке *"
+									placeholder="Кол-во лет на рынке *"
+									field={register('marketYears')}
+									error={errors.marketYears}
 									inputSize="profile"
 								/>
+							)}
+
+							<div className={styles.fullWidth}>
+								{isFreelancer ? (
+									<Controller
+										name="sphere"
+										control={control}
+										render={({ field }) => (
+											<SelectField
+												label="Сфера деятельности *"
+												placeholder="Выберите сферу деятельности"
+												options={FREELANCER_SPHERES}
+												value={field.value}
+												onChange={field.onChange}
+												onBlur={field.onBlur}
+												error={errors.sphere}
+											/>
+										)}
+									/>
+								) : (
+									<InputForm
+										label="Сфера деятельности *"
+										placeholder="Сфера деятельности *"
+										field={register('sphere')}
+										error={errors.sphere}
+										inputSize="profile"
+									/>
+								)}
 							</div>
 						</div>
 

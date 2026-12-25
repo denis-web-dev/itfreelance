@@ -17,6 +17,8 @@ import bgImage from '../../assets/img-header/bg.png';
 import defaultAvatar from '../../assets/img-header/avatarBG.png';
 import ProfileAbout from '../../components/Profile/ProfileAbout/ProfileAbout';
 import ProfilePortfolio from '../../components/Profile/ProfilePortfolio/ProfilePortfolio';
+import { REGIONS } from '../../constants/regions';
+import { EXPERIENCE_LEVELS, FREELANCER_SPHERES } from '../../constants/profileOptions';
 
 const tagList = z
 	.array(z.string().trim().min(1).max(50, 'Не более 50 символов'))
@@ -26,12 +28,11 @@ const phoneRegex = /^\+\d \(\d{3}\) \d{3}-\d{2}-\d{2}$/;
 
 const baseSchema = z.object({
 	email: z.string(),
-	region: z.string().trim().min(1, 'Укажите регион').max(100),
+	region: z.enum(REGIONS, { error: 'Выберите регион из списка' }),
 	phone: z
 		.string()
 		.trim()
 		.refine((v) => v === '' || phoneRegex.test(v), 'Введите номер полностью'),
-	sphere: z.string().trim().min(1, 'Укажите сферу деятельности').max(100),
 	about: z.string().max(500, 'Максимум 500 символов').optional(),
 	site: z
 		.string()
@@ -47,7 +48,8 @@ const baseSchema = z.object({
 
 const freelancerSchema = baseSchema.extend({
 	fullName: z.string().trim().min(2, 'Введите имя и фамилию'),
-	experience: z.string().min(1, 'Укажите опыт работы'),
+	sphere: z.enum(FREELANCER_SPHERES, { error: 'Выберите сферу деятельности из списка' }),
+	experience: z.enum(EXPERIENCE_LEVELS, { error: 'Выберите опыт работы из списка' }),
 	rate: z.string().trim().regex(/^\d+$/, 'Укажите ставку числом (руб/час)'),
 	skills: tagList.default([]),
 	tools: tagList.default([]),
@@ -55,6 +57,7 @@ const freelancerSchema = baseSchema.extend({
 
 const customerSchema = baseSchema.extend({
 	fullName: z.string().optional(),
+	sphere: z.string().trim().min(1, 'Укажите сферу деятельности').max(100),
 	companyName: z.string().min(2, 'Введите название компании'),
 	marketYears: z.string().trim().regex(/^\d+$/, 'Укажите количество лет числом'),
 });
@@ -156,7 +159,11 @@ export default function ProfileEdit() {
 			}
 
 			// Имя и аватарка обновляются и в шапке сайта
-			updateUser({ fullName: result.data.profile.fullName, avatarUrl });
+			updateUser({
+				fullName: result.data.profile.fullName,
+				avatarUrl,
+				sphere: result.data.profile.sphere ?? null,
+			});
 			// После сохранения — в кабинет
 			navigate('/profile/about');
 		} catch (error) {

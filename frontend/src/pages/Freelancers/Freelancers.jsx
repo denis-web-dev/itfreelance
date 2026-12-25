@@ -23,7 +23,6 @@ export default function Freelancers() {
 		loading,
 		error,
 		filters,
-		options,
 		updateFilters,
 		resetFilters,
 		setPage,
@@ -62,12 +61,7 @@ export default function Freelancers() {
 
 				<main className={styles.main}>
 					<div className={styles.container}>
-						<FreelancersFilters
-							filters={filters}
-							options={options}
-							onChange={updateFilters}
-							onReset={resetFilters}
-						/>
+						<FreelancersFilters filters={filters} onChange={updateFilters} onReset={resetFilters} />
 
 						<p className={styles.count}>Найдено: {total}</p>
 
