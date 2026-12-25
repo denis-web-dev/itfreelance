@@ -115,7 +115,12 @@ function ResetPassword() {
 					</p>
 				)}
 
-				<Button type="submit" variant="primary" disabled={isSubmitting}>
+				<Button
+					className={styles['account__link-btn']}
+					type="submit"
+					variant="primary"
+					disabled={isSubmitting}
+				>
 					{isSubmitting ? 'Сохраняем...' : 'Сохранить пароль'}
 				</Button>
 			</form>
@@ -125,9 +130,10 @@ function ResetPassword() {
 	return (
 		<div className={styles['wrapper-new-pass']}>
 			<div className="container">
-				<h1 className={clsx(styles['main-title-new-pass'], styles['main-title'])}>Новый пароль</h1>
-
 				<div className={styles['block-bg']}>
+					<h1 className={clsx(styles['main-title-new-pass'], styles['main-title'])}>
+						Новый пароль
+					</h1>
 					<CloseButton
 						size="large"
 						variant="dark"
@@ -138,16 +144,15 @@ function ResetPassword() {
 
 					<svg
 						className={styles['block-bg-svg']}
-						viewBox="0 0 1410 770"
+						width="1410"
+						height="738"
+						viewBox="0 0 1410 738"
 						fill="none"
 						xmlns="http://www.w3.org/2000/svg"
-						preserveAspectRatio="none"
 					>
 						<path
-							fillRule="evenodd"
-							clipRule="evenodd"
-							d="M1338.69 0C1360.04 0 1370.74 25.8136 1355.64 40.9107C1346.28 50.2696 1346.28 65.4433 1355.64 74.8022L1401.21 120.375C1406.84 126.001 1410 133.632 1410 141.588V740C1410 756.569 1396.57 770 1380 770H30C13.4315 770 0 756.569 0 740V30C0 13.4315 13.4315 0 30 0H1338.69Z"
-							fill="#fff"
+							d="M1358.9 40.8078C1349.57 50.1431 1349.57 65.2787 1358.9 74.6141L1401.21 116.924C1406.84 122.55 1410 130.181 1410 138.137V708C1410 724.569 1396.57 738 1380 738H30C13.4315 738 0 724.569 0 708V30C0 13.4315 13.4315 0 30 0H1342C1363.3 0 1373.96 25.7487 1358.9 40.8078Z"
+							fill="white"
 						/>
 					</svg>
 
