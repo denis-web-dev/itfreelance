@@ -1,5 +1,6 @@
 import prisma from '../../../lib/prisma.js';
 import ApiError from '../../../utils/ApiError.js';
+import { REGIONS } from '../../../constants/regions.js';
 
 // Служебные символы LIKE ищем как обычные
 const escapeLike = (value) => value.replace(/[\\%_]/g, '\\$&');
@@ -81,20 +82,25 @@ export const listFreelancers = async (
 	};
 };
 
-// Значения для выпадающих списков: какие опыт и регионы реально указаны у исполнителей
+// Значения для выпадающих списков: какой опыт указан у исполнителей и в каких регионах из справочника они есть
 export const getFilterOptions = async () => {
-	const distinct = async (field) => {
-		const rows = await prisma.profile.findMany({
-			where: { ...activeFreelancer, [field]: { not: null } },
-			distinct: [field],
-			select: { [field]: true },
-			orderBy: { [field]: 'asc' },
-		});
-		return rows.map((row) => row[field]).filter(Boolean);
-	};
+	const experienceRows = await prisma.profile.findMany({
+		where: { ...activeFreelancer, experience: { not: null } },
+		distinct: ['experience'],
+		select: { experience: true },
+		orderBy: { experience: 'asc' },
+	});
+	const regionRows = await prisma.profile.findMany({
+		where: { ...activeFreelancer, region: { not: null } },
+		distinct: ['region'],
+		select: { region: true },
+	});
 
-	const [experience, region] = await Promise.all([distinct('experience'), distinct('region')]);
-	return { experience, region };
+	const present = new Set(regionRows.map((row) => row.region));
+	return {
+		experience: experienceRows.map((row) => row.experience).filter(Boolean),
+		region: REGIONS.filter((name) => present.has(name)),
+	};
 };
 
 export const addFavorite = async (customerId, freelancerId) => {
