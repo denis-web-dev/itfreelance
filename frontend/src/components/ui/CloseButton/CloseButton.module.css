@@ -143,8 +143,8 @@
 }
 @media (max-width: 425px) {
 	.close-btn--large {
-		width: 26px;
-		height: 26px;
+		width: 46px;
+		height: 46px;
 	}
 
 	.close-btn--large .close-btn-svg {
