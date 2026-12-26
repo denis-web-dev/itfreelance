@@ -15,7 +15,7 @@
 	position: relative;
 }
 
-.select {
+.input {
 	width: 100%;
 	height: 56px;
 	padding: 0 52px 0 22px;
@@ -25,18 +25,16 @@
 	font-family: var(--font-secondery);
 	font-size: 18px;
 	color: #1a1a1a;
-	appearance: none;
-	cursor: pointer;
 	transition: border-color 0.2s;
 }
 
-.select:focus {
-	outline: none;
-	border-color: #37f737;
+.input::placeholder {
+	color: #8a8a8a;
 }
 
-.empty {
-	color: #8a8a8a;
+.input:focus {
+	outline: none;
+	border-color: #37f737;
 }
 
 .invalid {
@@ -51,6 +49,46 @@
 	pointer-events: none;
 }
 
+/* Список подсказок под полем */
+.list {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 0;
+	left: 0;
+	z-index: 30;
+	max-height: 260px;
+	margin: 0;
+	padding: 6px 0;
+	overflow-y: auto;
+	border: 1.5px solid #b7b7b7;
+	border-radius: 20px;
+	background: #fff;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+	list-style: none;
+}
+
+.option {
+	padding: 11px 22px;
+	font-family: var(--font-secondery);
+	font-size: 17px;
+	cursor: pointer;
+}
+
+.optionActive {
+	background: #f0f0f0;
+}
+
+.optionSelected {
+	font-weight: 500;
+}
+
+.empty {
+	padding: 11px 22px;
+	font-family: var(--font-secondery);
+	font-size: 16px;
+	color: #8a8a8a;
+}
+
 .error {
 	font-family: var(--font-secondery);
 	font-size: 14px;
@@ -58,9 +96,18 @@
 }
 
 @media (max-width: 480px) {
-	.select {
+	.input {
 		height: 52px;
 		padding-left: 18px;
 		font-size: 16px; /* меньше 16px iOS увеличивает страницу при фокусе */
+	}
+
+	.option {
+		padding: 14px 18px; /* удобно попадать пальцем */
+		font-size: 16px;
+	}
+
+	.list {
+		max-height: 240px;
 	}
 }

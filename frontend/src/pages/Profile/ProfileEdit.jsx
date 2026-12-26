@@ -151,9 +151,12 @@ export default function ProfileEdit() {
 						logout();
 						return;
 					}
-					updateUser({ fullName: result.data.profile.fullName });
-					setAvatarError(uploadError.message || 'Не удалось загрузить фото');
-					setStatus({ type: 'error', text: 'Профиль сохранён, но фото не загрузилось' });
+					updateUser({
+						fullName: result.data.profile.fullName,
+						avatarUrl,
+						sphere: result.data.profile.sphere ?? null,
+						companyName: result.data.profile.companyName ?? null,
+					});
 					return;
 				}
 			}
