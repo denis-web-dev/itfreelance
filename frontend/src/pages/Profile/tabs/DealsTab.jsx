@@ -60,6 +60,13 @@ export default function DealsTab() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState('');
 	const [isCreateOpen, setCreateOpen] = useState(false);
+	// Пришли из мобильного меню («Добавить заказ»): окно создания открывается сразу
+	const openedFromMenu = Boolean(location.state?.createOrder) && isCustomer;
+	const createVisible = isCreateOpen || openedFromMenu;
+	const closeCreate = () => {
+		setCreateOpen(false);
+		if (openedFromMenu) navigate(location.pathname, { replace: true, state: null });
+	};
 	const [reviewOrder, setReviewOrder] = useState(null);
 	// Сообщение может прийти со страницы заказа (после удаления и других действий)
 	const [notice, setNotice] = useState(location.state?.notice ?? '');
@@ -91,7 +98,7 @@ export default function DealsTab() {
 	};
 
 	const handleCreated = () => {
-		setCreateOpen(false);
+		closeCreate();
 		setNotice('Заказ опубликован: исполнители увидят его в разделе «Заказы»');
 		selectTab('waiting');
 		setReloadKey((key) => key + 1);
@@ -170,9 +177,7 @@ export default function DealsTab() {
 				</div>
 			</div>
 
-			{isCreateOpen && (
-				<CreateOrderModal onClose={() => setCreateOpen(false)} onCreated={handleCreated} />
-			)}
+			{createVisible && <CreateOrderModal onClose={closeCreate} onCreated={handleCreated} />}
 			{reviewOrder && (
 				<ReviewModal
 					orderId={reviewOrder.id}

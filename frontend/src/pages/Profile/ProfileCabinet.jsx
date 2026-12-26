@@ -60,6 +60,7 @@ export default function ProfileCabinet() {
 					updateUser({
 						avatarUrl: result.data.profile?.avatarUrl ?? null,
 						sphere: result.data.profile?.sphere ?? null,
+						companyName: result.data.profile?.companyName ?? null,
 					});
 				}
 			} catch (error) {
