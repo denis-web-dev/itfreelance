@@ -1,23 +1,51 @@
 .card {
+	/* вырез под сердечко: уголок фиксированный, остальное тянется */
+	--notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 96' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1C10 0 18 5 18 14C18 22 7 24 7 37C7 46 11 51 18 57L48 81C53 85 56 89 56 96H0Z'/%3E%3C/svg%3E");
+	--nw: 64px;
+	--nh: 110px;
 	position: relative;
-	width: 903px;
-	height: 380px;
-	background-image: url(/src/assets/img-orders/BgCard-order.png);
+	isolation: isolate;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 903px;
+	min-height: 380px;
 	padding: 28px 32px;
 	display: flex;
 	flex-direction: column;
-	justify-content: space-around;
 	gap: 16px;
+}
+
+/* фон отдельным слоем, чтобы маска не обрезала сердечко */
+.card::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: #ebebeb;
+	border-radius: 20px;
+	-webkit-mask:
+		var(--notch) top right / var(--nw) var(--nh) no-repeat,
+		linear-gradient(#000 0 0) top left / calc(100% - var(--nw) + 1px) 100% no-repeat,
+		linear-gradient(#000 0 0) bottom right / var(--nw) calc(100% - var(--nh) + 1px) no-repeat;
+	mask:
+		var(--notch) top right / var(--nw) var(--nh) no-repeat,
+		linear-gradient(#000 0 0) top left / calc(100% - var(--nw) + 1px) 100% no-repeat,
+		linear-gradient(#000 0 0) bottom right / var(--nw) calc(100% - var(--nh) + 1px) no-repeat;
 }
 
 .favorite {
 	position: absolute;
-	top: 37px;
-	right: 24px;
-	background: none;
+	top: 20px;
+	right: 3px;
+	width: 40px;
+	height: 40px;
+	display: grid;
+	place-items: center;
+	padding: 0;
 	border: none;
+	border-radius: 50%;
+	background: none;
 	cursor: pointer;
-	line-height: 1;
 }
 
 .favoriteIcon {
@@ -40,37 +68,28 @@
 }
 
 .title {
+	margin: 0;
+	padding-right: 48px;
 	font-size: 25px;
 	line-height: 34px;
-	margin: 0;
-	padding-right: 32px;
+	overflow-wrap: anywhere;
 }
 
 .ratingLabel,
 .budgetLabel,
 .toolsLabel {
 	display: block;
+	margin-bottom: 6px;
 	font-family: Arial;
 	font-size: 16px;
 	line-height: 1.2;
 	color: var(--colorText-secondary);
-	margin-bottom: 6px;
 }
 
 .stars {
 	display: flex;
 	align-items: center;
 	gap: 2px;
-}
-
-.starFull {
-	color: #f5a623;
-	font-size: 18px;
-}
-
-.starEmpty {
-	color: #ddd;
-	font-size: 18px;
 }
 
 .ratingValue {
@@ -86,17 +105,6 @@
 	color: var(--colorText-primary);
 }
 
-.info {
-	display: flex;
-	flex-direction: column;
-	gap: 16px;
-}
-
-.row {
-	display: flex;
-	gap: 110px;
-}
-
 .toolsList {
 	display: flex;
 	flex-wrap: wrap;
@@ -109,23 +117,26 @@
 	line-height: 23px;
 	color: var(--colorText-primary);
 }
+
 .tool:not(:last-child)::after {
 	content: '•';
-	display: inline-block;
 	margin-left: 8px;
-	color: var(--colorText-primary);
 	font-weight: 900;
 }
+
 .actions {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 12px;
-	margin-top: 8px;
-	flex-wrap: wrap;
+	margin-top: auto;
+	padding-right: 80px; /* место под дату */
 }
 
 .date {
-	margin-left: auto;
+	position: absolute;
+	right: 32px;
+	bottom: 32px;
 	font-size: 13px;
 	color: #999;
 }
@@ -136,17 +147,61 @@
 	color: var(--colorText-secondary);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 600px) {
 	.card {
-		padding: 20px;
+		--nw: 56px;
+		--nh: 96px;
+		min-height: 0;
+		padding: 20px 15px;
+		gap: 12px;
+	}
+
+	.favorite {
+		top: 15px;
+		right: 0;
+	}
+
+	.date {
+		position: static;
+		order: -1; /* на телефоне дата над заголовком */
+		margin-bottom: -6px;
 	}
 
 	.title {
 		font-size: 18px;
+		line-height: 22px;
 	}
 
-	.date {
-		margin-left: 0;
-		width: 100%;
+	/* подпись слева, значение справа */
+	.rating,
+	.budget,
+	.tools {
+		display: grid;
+		grid-template-columns: 112px minmax(0, 1fr);
+		align-items: baseline;
+		gap: 5px;
+	}
+
+	.ratingLabel,
+	.budgetLabel,
+	.toolsLabel {
+		margin: 0;
+		font-size: 14px;
+	}
+
+	.labelExtra {
+		display: none;
+	}
+
+	.ratingValue,
+	.budgetValue,
+	.tool {
+		font-size: 14px;
+	}
+
+	.actions {
+		flex-direction: column;
+		align-items: stretch;
+		padding-right: 0;
 	}
 }
