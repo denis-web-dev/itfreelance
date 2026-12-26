@@ -60,10 +60,6 @@
 	gap: 20px;
 }
 
-.sidebar {
-	min-width: 0;
-}
-
 .status,
 .error {
 	padding: 24px;
@@ -76,102 +72,123 @@
 }
 
 .footer {
-	position: relative;
-	margin: 15px 0;
-	max-height: 680px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 32px;
+	min-height: clamp(400px, 35vw, 680px);
+	margin-top: 15px;
+	padding: 24px;
 	background: #eca4d7;
 	border-radius: 30px;
-	padding: 219px 82px;
 }
 
 .footerBrand {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex-wrap: wrap;
-	margin-bottom: 210px;
+	position: relative;
+	margin: auto 0;
+	padding: 0 20px;
 }
 
-.footerWord {
-	font-size: clamp(48px, 12vw, 140px);
-	font-weight: 700;
-	line-height: 1;
-	letter-spacing: -0.04em;
-	color: var(--colorText-primary);
+.logoFooter {
+	display: block;
+	width: 100%;
+	height: auto;
 }
 
 .contactsPill {
 	position: absolute;
-	display: flex;
-	align-items: center;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
 	padding: 17px 16px;
 	background: var(--color-greyDD);
 	border-radius: 100px;
 	font-size: 20px;
 	line-height: 22px;
-	letter-spacing: -0.02em;
 	color: var(--colorText-primary);
-	top: 48%;
 }
 
 .footerBottom {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	gap: 8px;
 }
 
 .copy {
-	font-family: Arial;
 	margin: 0;
+	font-family: Arial;
 	font-size: 16px;
-	line-height: 1.2;
 	color: var(--colorText-white);
 }
 
 .privacy {
 	font-size: 20px;
 	line-height: 22px;
-	letter-spacing: -0.02em;
 	color: var(--colorText-primary);
 }
 
-@media (max-width: 1100px) {
-	.layout {
-		grid-template-columns: 1fr;
+@media (max-width: 768px) {
+	.wrapper {
+		padding: 8px;
 	}
 
-	.sidebar {
-		order: -1;
+	.bgContent {
+		margin: 0 12px;
 	}
+
+	.titleOrder {
+		font-size: 28px;
+		line-height: 32px;
+	}
+
+	.eyesOrder {
+		width: 84px;
+		height: auto;
+		align-self: flex-start;
+	}
+
+	.orderMain {
+		margin-top: 16px;
+		border-radius: 20px;
+	}
+
+	.containerMain {
+		padding: 20px 12px;
+	}
+
 	.footer {
-		padding: 36px 20px 24px;
-		border-radius: 28px 28px 0 0;
+		min-height: 270px;
+		margin-top: 8px;
+		padding: 16px 12px;
+		border-radius: 20px;
 	}
 
 	.footerBrand {
-		margin-bottom: 32px;
-	}
-}
-
-@media (max-width: 768px) {
-	.main {
-		padding: 20px 16px 48px;
-	}
-
-	.heading {
-		font-size: 32px;
-	}
-
-	.decoration {
-		font-size: 40px;
-	}
-	.footerBottom {
-		flex-direction: column;
-		align-items: flex-start;
+		margin: 0;
+		padding: 0;
 	}
 
 	.contactsPill {
-		font-size: 12px;
-		padding: 8px 14px;
+		position: static;
+		display: block;
+		transform: none;
+		margin-top: 16px;
+		padding: 9px;
+		font-size: 16px;
+		text-align: center;
+	}
+
+	.footerBottom {
+		flex-direction: column-reverse;
+		align-items: flex-start;
+	}
+
+	.privacy {
+		font-size: 16px;
+	}
+
+	.copy {
+		font-size: 14px;
 	}
 }

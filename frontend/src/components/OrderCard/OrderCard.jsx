@@ -46,6 +46,7 @@ export default function OrderCard({
 
 	return (
 		<article className={styles.card}>
+			<span className={styles.date}>{formatDate(order.createdAt)}</span>
 			{!isMine && onToggleFavorite && (
 				<button
 					type="button"
@@ -70,7 +71,9 @@ export default function OrderCard({
 
 			{!isMine && (
 				<div className={styles.rating}>
-					<span className={styles.ratingLabel}>Рейтинг заказчика</span>
+					<span className={styles.ratingLabel}>
+						Рейтинг<span className={styles.labelExtra}> заказчика</span>
+					</span>
 					{rating == null ? (
 						<span className={styles.ratingValue}>Пока нет оценок</span>
 					) : (
@@ -98,9 +101,10 @@ export default function OrderCard({
 
 			<div className={styles.budget}>
 				<span className={styles.budgetLabel}>Бюджет проекта</span>
-				<span className={styles.budgetValue}>
-					{order.budget == null ? 'Не указан' : formatBudget(order.budget)}
+				<span className={styles.budgetLabel}>
+					Бюджет<span className={styles.labelExtra}> проекта</span>
 				</span>
+				{order.budget == null ? 'Не указан' : formatBudget(order.budget)}
 			</div>
 
 			{/* Дедлайн показываем только у заказа в работе (в «Сделки → Активные») */}
@@ -151,7 +155,6 @@ export default function OrderCard({
 				>
 					Подробнее
 				</Button>
-				<span className={styles.date}>{formatDate(order.createdAt)}</span>
 			</div>
 		</article>
 	);

@@ -10,8 +10,8 @@
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-	width: 453px;
-	max-width: 100%;
+	flex: 1 1 240px;
+	max-width: 453px;
 }
 
 .label {
@@ -107,7 +107,7 @@
 	height: 40px;
 	border-radius: 100px;
 	border: none;
-	background: #38f838;
+	background: #ddd;
 	position: relative;
 	cursor: pointer;
 	transition: background 0.2s;
@@ -181,5 +181,7 @@
 	.field,
 	.search {
 		width: 100%;
+		flex: none;
+		max-width: none;
 	}
 }
