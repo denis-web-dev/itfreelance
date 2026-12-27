@@ -66,6 +66,10 @@
 .aboutTextarea textarea::-webkit-scrollbar-thumb:hover {
 	background: #999;
 }
+.aboutTextarea textarea:focus ~ span[class],
+.aboutTextarea textarea:not(:placeholder-shown) ~ span[class] {
+	opacity: 0;
+}
 
 .aboutTextarea.warningBorder textarea {
 	border-color: #ffa500;
@@ -125,4 +129,37 @@
 
 .charCount.danger {
 	color: #fd4040;
+}
+@media (max-width: 1024px) {
+	.profileAbout {
+		margin-top: 15px;
+	}
+	.aboutContent {
+		flex-direction: column;
+		gap: 24px;
+	}
+	.aboutLeft,
+	.aboutRight {
+		flex: none;
+		width: 100%;
+	}
+	.aboutRight {
+		align-items: stretch;
+		gap: 24px;
+	}
+}
+
+@media (max-width: 600px) {
+	.profileAbout {
+		margin-top: 8px;
+		padding: 16px 12px;
+		border-radius: 20px;
+	}
+	.aboutTitle {
+		margin-bottom: 16px;
+		font-size: 24px;
+	}
+	.aboutTextarea textarea {
+		height: 330px;
+	}
 }

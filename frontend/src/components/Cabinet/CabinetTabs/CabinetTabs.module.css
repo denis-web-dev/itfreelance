@@ -56,3 +56,8 @@
 	letter-spacing: -0.02em;
 	color: var(--colorText-white);
 }
+@media (max-width: 600px) {
+	.bar {
+		display: none;
+	}
+}

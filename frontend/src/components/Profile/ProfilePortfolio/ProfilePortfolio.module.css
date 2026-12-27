@@ -146,9 +146,7 @@
 	.profileGrid {
 		gap: 8px;
 	}
-	.portfolio-item-add {
-		display: none;
-	} /* на телефоне хватает кнопки сверху */
+
 	.portfolio-item__title {
 		font-size: 16px;
 	}

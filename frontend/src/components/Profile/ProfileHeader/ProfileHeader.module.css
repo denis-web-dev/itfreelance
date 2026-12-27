@@ -15,6 +15,13 @@
 .logo {
 	position: relative;
 }
+.logoDesktop {
+	display: block;
+}
+
+.logoMobile {
+	display: none;
+}
 
 .nav {
 	position: absolute;
@@ -136,9 +143,18 @@
 		max-width: 1360px;
 		margin: 0 auto;
 	}
+	.logoDesktop{
+		display: none;
+	}
+
+	.logoMobile {
+		display: block;
+		height: 25px;
+		width: auto;
+	}
 
 	.nav {
-		left: 240px;
+		left: 290px;
 		gap: 12px;
 	}
 
@@ -208,8 +224,13 @@
 		padding: 14px 20px;
 	}
 
-	.logo img {
-		height: 32px;
+	.logoDesktop {
+		display: none;
+	}
+
+	.logoMobile {
+		display: block;
+		height: 25px;
 		width: auto;
 	}
 
@@ -285,7 +306,7 @@
 		padding: 10px 12px;
 	}
 
-	.logo img {
+	.logoMobile img {
 		height: 26px;
 		width: auto;
 	}
@@ -586,7 +607,6 @@
 	}
 }
 
-
 @media (max-width: 375px) {
 	.burger {
 		width: 40px;
@@ -613,7 +633,7 @@
 	.mobileBalanceValue {
 		font-size: 17px;
 	}
-	.avatar{
+	.avatar {
 		display: block;
 		margin: 0 auto;
 	}

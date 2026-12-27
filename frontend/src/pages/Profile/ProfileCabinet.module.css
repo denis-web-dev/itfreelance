@@ -63,4 +63,7 @@
 	.reviews {
 		margin-top: 0;
 	}
+	.hideOnMobile {
+		display: none;
+	}
 }

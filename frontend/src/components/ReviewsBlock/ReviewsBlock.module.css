@@ -249,4 +249,8 @@
 		align-items: flex-start;
 		gap: 8px;
 	}
+	.summary {
+		width: 100%;
+		justify-content: space-between;
+	}
 }

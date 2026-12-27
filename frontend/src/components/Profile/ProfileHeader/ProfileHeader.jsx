@@ -7,11 +7,13 @@ import styles from './ProfileHeader.module.css';
 import NotificationsMenu from '../../NotificationsMenu/NotificationsMenu';
 import logoBlack from '../../../assets/img-header/Logo.png';
 import logoWhite from '../../../assets/img-header/Logo-white.png';
+import logoMobile from '../../../assets/img-header/logo-mobile.png';
 import Avatar from '../../Avatar/Avatar';
 
 export default function ProfileHeader({ className = '', theme = 'light' }) {
 	const { user, logout } = useAuth();
 	const logo = theme === 'dark' ? logoWhite : logoBlack;
+	const logoMobileSrc = logoMobile;
 
 	const [unread, setUnread] = useState(0);
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -77,7 +79,8 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 		<header className={`${styles.headerProfile} ${styles[theme]} ${className}`}>
 			<div className={styles.headerInner}>
 				<Link to="/" className={styles.logo}>
-					<img src={logo} alt="Logotip" />
+					<img src={logo} alt="itfreelance" className={styles.logoDesktop} />
+					<img src={logoMobileSrc} alt="itfreelance" className={styles.logoMobile} />
 				</Link>
 				<nav className={styles.nav}>
 					<Link to="/orders" className={styles.navLink}>
