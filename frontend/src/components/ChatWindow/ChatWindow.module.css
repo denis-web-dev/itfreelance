@@ -112,7 +112,6 @@
 	background: #fff;
 }
 
-/* Текст выводится как текст (не разметка), переносы строк сохраняются */
 .text {
 	font-family: var(--font-secondery);
 	font-size: 17px;
@@ -231,7 +230,6 @@
 	outline: 2px solid #37f737;
 }
 
-/* скрепка внутри поля, справа */
 .attach {
 	position: absolute;
 	top: 4px;
@@ -363,6 +361,42 @@
 
 	.form {
 		padding: 12px 14px;
+	}
+}
+@media (max-width: 600px) {
+	.chat {
+		height: 72dvh;
+		min-height: 420px;
+	}
+
+	.head {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 8px;
+		padding: 12px;
+	}
+
+	.partner {
+		font-size: 18px;
+		overflow-wrap: anywhere;
+	}
+
+	.pinned {
+		justify-content: space-between;
+		padding-left: 8px;
+		border-left: 1px solid rgba(255, 255, 255, 0.5);
+	}
+
+	.pinnedText {
+		display: none;
+	}
+
+	.text {
+		font-size: 14px;
+	}
+
+	.form {
+		padding: 10px 8px;
 	}
 }
 @media (max-width: 480px) {

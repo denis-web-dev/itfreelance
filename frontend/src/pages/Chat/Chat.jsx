@@ -3,6 +3,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import ProfileHeader from '../../components/Profile/ProfileHeader/ProfileHeader';
 import ChatWindow from '../../components/ChatWindow/ChatWindow';
 import StagePanel from '../../components/StagePanel/StagePanel';
+import CardBg from '../../components/CardBg/CardBg';
+import bgImage from '../../assets/img-header/bg.png';
 import { useAuth } from '../../contexts/AuthContext';
 import { getConversation } from '../../services/conversationsApi';
 import styles from './Chat.module.css';
@@ -56,28 +58,32 @@ export default function Chat() {
 
 	return (
 		<div className={styles.page}>
-			<ProfileHeader />
+			<div className="container">
+				<CardBg imageSrc={bgImage} className="fullWidthBlock">
+					<ProfileHeader theme="dark" />
 
-			<main className={styles.shell}>
-				<button type="button" className={styles.back} onClick={handleBack}>
-					← Назад
-				</button>
+					<main className={styles.shell}>
+						<button type="button" className={styles.back} onClick={handleBack}>
+							← Назад
+						</button>
 
-				{loading && <p className={styles.status}>Загрузка...</p>}
-				{error && (
-					<p className={styles.error} role="alert">
-						{error}
-					</p>
-				)}
+						{loading && <p className={styles.status}>Загрузка...</p>}
+						{error && (
+							<p className={styles.error} role="alert">
+								{error}
+							</p>
+						)}
 
-				{conversation && (
-					<div className={styles.layout}>
-						{/* key: при переходе в другой чат состояние окна сбрасывается */}
-						<ChatWindow key={conversation.id} conversation={conversation} onChanged={reload} />
-						<StagePanel conversation={conversation} onChanged={reload} />
-					</div>
-				)}
-			</main>
+						{conversation && (
+							<div className={styles.layout}>
+								{/* key: при переходе в другой чат состояние окна сбрасывается */}
+								<ChatWindow key={conversation.id} conversation={conversation} onChanged={reload} />
+								<StagePanel conversation={conversation} onChanged={reload} />
+							</div>
+						)}
+					</main>
+				</CardBg>
+			</div>
 		</div>
 	);
 }

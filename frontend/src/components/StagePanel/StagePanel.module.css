@@ -277,11 +277,6 @@
 }
 
 @media (max-width: 480px) {
-	.panel {
-		padding: 20px 16px;
-		border-radius: 22px;
-	}
-
 	.heading {
 		font-size: 19px;
 	}
@@ -295,7 +290,6 @@
 		align-items: flex-start;
 	}
 
-	/* меньше 16px iOS увеличивает страницу при фокусе */
 	.textarea {
 		font-size: 16px;
 	}
