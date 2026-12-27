@@ -2,9 +2,11 @@ import styles from './Pagination.module.css';
 
 // Для 20 страниц и текущей 6: 1 … 5 6 7 … 20
 const getPageItems = (page, pages) => {
+	const isVisible = (p) => p === 1 || p === pages || Math.abs(p - page) <= 1;
 	const items = [];
 	for (let p = 1; p <= pages; p++) {
-		if (p === 1 || p === pages || Math.abs(p - page) <= 1) {
+		// одиночный пропуск показываем числом, а не многоточием
+		if (isVisible(p) || (isVisible(p - 1) && isVisible(p + 1))) {
 			items.push(p);
 		} else if (items[items.length - 1] !== 'dots') {
 			items.push('dots');
