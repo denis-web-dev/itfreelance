@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import ProfileHeader from '../../components/Profile/ProfileHeader/ProfileHeader';
 import CardBg from '../../components/CardBg/CardBg';
 import Avatar from '../../components/Avatar/Avatar';
@@ -9,7 +9,7 @@ import Pagination from '../../components/Pagination/Pagination';
 import { useAuth } from '../../contexts/AuthContext';
 import { useFreelancers } from '../../hooks/useFreelancers';
 import bgImage from '../../assets/img-header/bg.png';
-import logoFooter from '../../assets/img-home/logo-footer.png';
+import Footer from '../../components/Footer/Footer';
 import styles from './Freelancers.module.css';
 
 export default function Freelancers() {
@@ -98,21 +98,7 @@ export default function Freelancers() {
 					</div>
 				</main>
 
-				<footer className={styles.footer}>
-					<div className={styles.footerBrand}>
-						<Link to="/contacts" className={styles.contactsPill}>
-							Контакты
-						</Link>
-						<img src={logoFooter} alt="itfreelance" />
-					</div>
-
-					<div className={styles.footerBottom}>
-						<p className={styles.copy}>© Itfreelance • Monochrome Studio • 2026</p>
-						<Link to="/privacy" className={styles.privacy}>
-							Политика конфиденциальности
-						</Link>
-					</div>
-				</footer>
+				<Footer className={styles.footerSpace} />
 			</div>
 		</div>
 	);

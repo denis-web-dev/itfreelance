@@ -17,36 +17,9 @@
 .status {
 	composes: status from '../Orders/Orders.module.css';
 }
-.logoFooter {
-	composes: logoFooter from '../Orders/Orders.module.css';
-}
 
 .error {
 	composes: error from '../Orders/Orders.module.css';
-}
-
-.footer {
-	composes: footer from '../Orders/Orders.module.css';
-}
-
-.footerBrand {
-	composes: footerBrand from '../Orders/Orders.module.css';
-}
-
-.contactsPill {
-	composes: contactsPill from '../Orders/Orders.module.css';
-}
-
-.footerBottom {
-	composes: footerBottom from '../Orders/Orders.module.css';
-}
-
-.copy {
-	composes: copy from '../Orders/Orders.module.css';
-}
-
-.privacy {
-	composes: privacy from '../Orders/Orders.module.css';
 }
 
 .hero {
@@ -59,6 +32,10 @@
 .title {
 	composes: titleOrder from '../Orders/Orders.module.css';
 	margin: 0;
+}
+
+.footerSpace {
+	margin-top: 15px;
 }
 
 /* Полоса аватарок справа от заголовка (вместо картинок из макета берём реальных исполнителей) */
@@ -104,5 +81,8 @@
 
 	.container {
 		padding: 16px;
+	}
+	.footerSpace {
+		margin-top: 8px;
 	}
 }

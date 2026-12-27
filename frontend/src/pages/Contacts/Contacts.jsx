@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import UserIcon from '../../components/Icons/UserIcon';
 import logo from '../../assets/img-header/Logo.png';
-import logoFooter from '../../assets/img-home/logo-footer.png';
+import Footer from '../../components/Footer/Footer';
 import mascotSmall from '../../assets/img-contacts/freeksik375.svg';
 import mascotMedium from '../../assets/img-contacts/freeksik1440.svg';
 import mascotLarge from '../../assets/img-contacts/freeksik1920.svg';
@@ -45,20 +45,7 @@ export default function Contacts() {
 				</picture>
 			</main>
 
-			<footer className={styles.footer}>
-				<div className={styles.footerBrand}>
-					<Link to="/contacts" className={styles.contactsPill}>
-						Контакты
-					</Link>
-					<img src={logoFooter} alt="itfreelance" className={styles.logoFooter} />
-				</div>
-				<div className={styles.footerBottom}>
-					<p className={styles.copy}>© Itfreelance • Monochrome Studio • 2026</p>
-					<Link to="/privacy" className={styles.privacy}>
-						Политика конфиденциальности
-					</Link>
-				</div>
-			</footer>
+			<Footer className={styles.footerSpace} />
 		</div>
 	);
 }
