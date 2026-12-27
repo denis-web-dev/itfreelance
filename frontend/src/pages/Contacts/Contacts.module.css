@@ -1,0 +1,72 @@
+.page {
+	composes: container from '../Home/Home.module.css';
+}
+.header {
+	composes: header from '../Home/Home.module.css';
+}
+.headerInner {
+	composes: headerInner from '../Home/Home.module.css';
+}
+.headerNav {
+	composes: headerNav from '../Home/Home.module.css';
+}
+.supportLink {
+	composes: supportLink from '../Home/Home.module.css';
+}
+.loginBtn {
+	composes: loginBtn from '../Home/Home.module.css';
+}
+
+.main {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 40px 20px 0;
+	text-align: center;
+}
+.title {
+	margin: 0 0 16px;
+	font-size: clamp(24px, 3.4vw, 50px);
+	font-weight: 400;
+}
+.hint {
+	margin: 0 0 4px;
+	font-family: var(--font-secondery);
+	color: #7b7b7b;
+}
+.email {
+	font-size: clamp(14px, 1.8vw, 24px);
+	color: var(--colorText-primary);
+	overflow-wrap: anywhere;
+}
+.mascot {
+	margin-top: auto;
+	padding-top: 48px;
+}
+.mascot img {
+	display: block;
+}
+
+.footer {
+	composes: footer from '../Orders/Orders.module.css';
+	margin: 0 15px;
+}
+.footerBrand {
+	composes: footerBrand from '../Orders/Orders.module.css';
+}
+.logoFooter {
+	composes: logoFooter from '../Orders/Orders.module.css';
+}
+.contactsPill {
+	composes: contactsPill from '../Orders/Orders.module.css';
+}
+.footerBottom {
+	composes: footerBottom from '../Orders/Orders.module.css';
+}
+.copy {
+	composes: copy from '../Orders/Orders.module.css';
+}
+.privacy {
+	composes: privacy from '../Orders/Orders.module.css';
+}

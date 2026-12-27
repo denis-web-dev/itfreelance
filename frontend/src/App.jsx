@@ -18,6 +18,7 @@ import OrderDetails from './pages/OrderDetails/OrderDetails.jsx';
 import FavoritesTab from './pages/Profile/tabs/FavoritesTab.jsx';
 import SettingsTab from './pages/Profile/tabs/SettingsTab.jsx';
 import Freelancers from './pages/Freelancers/Freelancers.jsx';
+import Contacts from './pages/Contacts/Contacts';
 
 function App() {
 	return (
@@ -31,6 +32,7 @@ function App() {
 				<Route path="/register" element={<Register />} />
 				<Route path="/forgot-password" element={<ForgotPassword />} />
 				<Route path="/reset-password" element={<ResetPassword />} />
+				<Route path="/contacts" element={<Contacts />} />
 				<Route path="/privacy" element={<Privacy />} />
 
 				{/* защищённые */}

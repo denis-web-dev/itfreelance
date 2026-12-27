@@ -86,7 +86,7 @@ export default function Orders() {
 				</main>
 				<footer className={styles['footer']}>
 					<div className={styles['footerBrand']}>
-						<Link to="/privacy" className={styles['contactsPill']}>
+						<Link to="/contacts" className={styles['contactsPill']}>
 							Контакты
 						</Link>
 						<img src={logoFooter} alt="itfreelance" className={styles.logoFooter} />

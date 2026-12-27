@@ -17,7 +17,7 @@ function Home() {
 							<img src={logo} alt="Logotip" aria-label="Itfreelance — на главную" />
 						</Link>
 						<nav className={styles['headerNav']}>
-							<Link to="/privacy" className={styles['supportLink']}>
+							<Link to="/contacts" className={styles['supportLink']}>
 								Поддержка
 							</Link>
 							<Link to="/login" className={styles['loginBtn']}>
@@ -49,7 +49,7 @@ function Home() {
 
 				<footer className={styles['footer']}>
 					<div className={styles['footerBrand']}>
-						<Link to="/privacy" className={styles['contactsPill']}>
+						<Link to="/contacts" className={styles['contactsPill']}>
 							Контакты
 						</Link>
 						<img src={logoFooter} alt="itfreelance" className={styles.logoFooter} />
