@@ -104,11 +104,11 @@
 	opacity: 0.8;
 }
 .social svg {
-fill: var(--colorBg-white);
-transition: fill 0.2s;
+	fill: var(--colorBg-white);
+	transition: fill 0.2s;
 }
 .social:hover svg {
-  fill: var(--colorBg-black);
+	fill: var(--colorBg-black);
 }
 
 .extra {
@@ -117,6 +117,17 @@ transition: fill 0.2s;
 	margin-top: 16px;
 }
 
+@media (max-width: 1100px) {
+	.body {
+		grid-template-columns: 200px minmax(0, 1fr);
+		gap: 32px;
+		margin-top: 32px;
+	}
+	.avatar {
+		width: 200px;
+		height: 200px;
+	}
+}
 
 @media (max-width: 900px) {
 	.body,
@@ -129,33 +140,106 @@ transition: fill 0.2s;
 		height: 160px;
 	}
 }
+
+@media (max-width: 600px) {
+	.summary {
+		display: flex;
+		flex-direction: column;
+		padding: 16px 12px;
+	}
+	.body {
+		display: contents;
+	}
+	.title {
+		font-size: 24px;
+	}
+	.avatar {
+		order: 1;
+		align-self: center;
+		width: 163px;
+		height: 163px;
+		margin: 16px 0;
+	}
+	.rating {
+		order: 2;
+		justify-content: space-between;
+		margin-bottom: 16px;
+	}
+	.fields {
+		order: 3;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+	.extra {
+		order: 4;
+	}
+	/* порядок как на макете */
+	.fields > :nth-child(1) {
+		order: 1;
+	}
+	.fields > :nth-child(3) {
+		order: 2;
+	}
+	.fields > :nth-child(5) {
+		order: 3;
+	}
+	.fields > :nth-child(7) {
+		order: 4;
+	}
+	.fields > :nth-child(2) {
+		order: 5;
+	}
+	.fields > :nth-child(4) {
+		order: 6;
+	}
+	.fields > :nth-child(6) {
+		order: 7;
+	}
+	.fields > :nth-child(8) {
+		order: 8;
+	}
+	.fields > :nth-child(2),
+	.fields > :nth-child(5),
+	.fields > :nth-child(6) {
+		padding-top: 14px;
+		border-top: 1px solid #e5e5e5;
+	}
+	.fields > :empty {
+		display: none;
+	}
+	.value {
+		font-size: 14px;
+	}
+}
+
 @media (max-width: 375px) {
 	.summary {
-	padding: 16px 12px;
-}
-.body {
-	gap: 24px;
-	margin-top: 24px;
-}
+		padding: 16px 12px;
+	}
+	.body {
+		gap: 24px;
+		margin-top: 24px;
+	}
 	.avatar {
 		display: block;
 		margin: 0 auto;
 	}
 
 	.value {
-	font-size: 14px;
-}
-.withDivider {
-  border-bottom: 1px solid #e5e5e5;
-  padding-bottom: 12px;
-  margin-bottom: 12px;
-}
-.social{
-	width: var(--btn-size);
-	height: var(--btn-size);
-}
-.social svg {
-	width: 24px;
-	height: 24px;
-}
+		font-size: 14px;
+	}
+	.withDivider {
+		border-bottom: 1px solid #e5e5e5;
+		padding-bottom: 12px;
+		margin-bottom: 12px;
+	}
+	.social {
+		width: var(--btn-size);
+		height: var(--btn-size);
+	}
+	.social svg {
+		width: 24px;
+		height: 24px;
+	}
 }

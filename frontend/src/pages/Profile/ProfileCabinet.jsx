@@ -122,29 +122,33 @@ export default function ProfileCabinet() {
 			<div className="container">
 				<CardBg imageSrc={bgImage} className="fullWidthBlock">
 					<ProfileHeader key={headerKey} />
-					<ProfileSummary
-						user={user}
-						profile={profile}
-						isFreelancer={isFreelancer}
-						// contactsHidden={isPublic && !canSeeContacts}
+					<div
+						className={isPublic || pathname.endsWith('/about') ? undefined : styles.hideOnMobile}
 					>
-						{offer && (
-							<div className={styles.offerActions}>
-								<Button variant="primary" onClick={handleSelect} disabled={busy}>
-									Выбрать исполнителем
-								</Button>
-								<button
-									type="button"
-									className={styles.rejectBtn}
-									onClick={handleReject}
-									disabled={busy}
-									aria-label="Отклонить отклик"
-								>
-									×
-								</button>
-							</div>
-						)}
-					</ProfileSummary>
+						<ProfileSummary
+							user={user}
+							profile={profile}
+							isFreelancer={isFreelancer}
+							// contactsHidden={isPublic && !canSeeContacts}
+						>
+							{offer && (
+								<div className={styles.offerActions}>
+									<Button variant="primary" onClick={handleSelect} disabled={busy}>
+										Выбрать исполнителем
+									</Button>
+									<button
+										type="button"
+										className={styles.rejectBtn}
+										onClick={handleReject}
+										disabled={busy}
+										aria-label="Отклонить отклик"
+									>
+										×
+									</button>
+								</div>
+							)}
+						</ProfileSummary>
+					</div>
 					{actionError && (
 						<p className={styles.actionError} role="alert">
 							{actionError}

@@ -13,7 +13,7 @@ export default function PhoneInput({ value, onChange, onBlur, error }) {
 				lazy={false}
 				unmask={false}
 				value={value ?? ''}
-				onAccept={(val) => onChange(val)}
+				onAccept={(val, mask) => onChange(mask.unmaskedValue.length > 1 ? val : '')}
 				onBlur={onBlur}
 				inputMode="tel"
 				autoComplete="tel"

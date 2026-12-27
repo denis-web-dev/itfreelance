@@ -17,6 +17,24 @@
 	z-index: 0;
 }
 
+.backgroundImage {
+	display: block;
+	width: 100%;
+}
+
+/* белое продолжение под картинкой, если контент выше неё */
+.background::after {
+	content: '';
+	position: absolute;
+	top: 150px; /* ниже выреза под логотип */
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: -1;
+	border-radius: 30px;
+	background: #fff;
+}
+
 .content {
 	position: relative;
 	z-index: 1;
@@ -26,15 +44,15 @@
 }
 
 @media (max-width: 768px) {
-  .backgroundImage{
+	.backgroundImage {
 		display: none;
 	}
 	.background {
-	width: 100%;
-	max-width: 1890px;
-	min-height: 100%;
-	z-index: 0;
-	background-color: #fff;
-	border-radius: 20px;
-}
+		width: 100%;
+		max-width: 1890px;
+		min-height: 100%;
+		z-index: 0;
+		background-color: #fff;
+		border-radius: 20px;
+	}
 }

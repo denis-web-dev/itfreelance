@@ -58,6 +58,21 @@
 	cursor: pointer;
 }
 
+@media (max-width: 600px) {
+	.wrapper {
+		padding: 8px;
+	}
+	.profileMain {
+		margin-top: 8px;
+	}
+	.saveWrapper {
+		margin-top: 8px;
+	}
+	.saveWrapper > button {
+		width: 100%;
+	}
+}
+
 @media (max-width: 480px) {
 	.toast {
 		top: 8px;
