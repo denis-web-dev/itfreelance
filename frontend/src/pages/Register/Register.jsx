@@ -110,8 +110,9 @@ function Register() {
 						variant="dark"
 						className={styles['block-bg-close-btn-registration']}
 						ariaLabel="Закрыть форму регистрации"
+						onClick={handleClose}
 					/>
-					<svg
+					{/* <svg
 						className={styles['block-bg-svg']}
 						viewBox="0 0 1410 738"
 						fill="none"
@@ -126,9 +127,9 @@ function Register() {
 							d="M1338.69 0C1360.04 0 1370.74 25.8136 1355.64 40.9107C1346.28 50.2696 1346.28 65.4433 1355.64 74.8022L1401.21 120.375C1406.84 126.001 1410 133.632 1410 141.588V708C1410 724.569 1396.57 738 1380 738H30C13.4315 738 0 724.569 0 708V30C0 13.4315 13.4315 0 30 0H1338.69Z"
 							fill="#fff"
 						/>
-					</svg>
+					</svg> */}
 
-					<svg
+					{/* <svg
 						className={styles['bg-mobile-svg']}
 						width="359"
 						height="651"
@@ -137,7 +138,7 @@ function Register() {
 						xmlns="http://www.w3.org/2000/svg"
 					>
 						<rect width="359" height="651" rx="20" fill="white" />
-					</svg>
+					</svg> */}
 
 					<form
 						onSubmit={handleSubmit(onSubmit)}

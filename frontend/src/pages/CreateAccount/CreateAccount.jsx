@@ -1,10 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import CloseButton from '../../components/ui/CloseButton/CloseButton';
 import UserIconCreate from '../../components/ui/UserIconCreate/UserIconCreate';
 import styles from './CreateAccount.module.css';
 
 function CreateAccount() {
+	const navigate = useNavigate();
 	return (
 		<div className={styles['wrapper-create']}>
 			<div className={styles['container']}>
@@ -17,6 +18,7 @@ function CreateAccount() {
 						variant="dark"
 						className={styles['block-bg-close-btn-create']}
 						ariaLabel="Закрыть форму создания аккаунта"
+						onClick={() => navigate('/')}
 					/>
 					<svg
 						className={styles['block-bg-svg']}
