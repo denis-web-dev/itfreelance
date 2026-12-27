@@ -17,6 +17,7 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const [balance, setBalance] = useState(null);
 	const menuRef = useRef(null);
+	const burgerRef = useRef(null);
 
 	useEffect(() => {
 		if (!user) return;
@@ -42,9 +43,9 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 		if (!isMenuOpen) return;
 
 		function handleClickOutside(e) {
-			if (menuRef.current && !menuRef.current.contains(e.target)) {
-				setIsMenuOpen(false);
-			}
+			const inMenu = menuRef.current?.contains(e.target);
+			const onBurger = burgerRef.current?.contains(e.target);
+			if (!inMenu && !onBurger) setIsMenuOpen(false);
 		}
 		function handleEscape(e) {
 			if (e.key === 'Escape') setIsMenuOpen(false);
@@ -132,6 +133,7 @@ export default function ProfileHeader({ className = '', theme = 'light' }) {
 						aria-expanded={isMenuOpen}
 						aria-controls="mobile-menu"
 						onClick={toggleMenu}
+						ref={burgerRef}
 					>
 						<span className={styles.burgerLine} />
 						<span className={styles.burgerLine} />

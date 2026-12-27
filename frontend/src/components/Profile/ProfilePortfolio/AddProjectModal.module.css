@@ -147,3 +147,36 @@
 		flex-basis: auto;
 	}
 }
+@media (max-width: 600px) {
+	.overlay {
+		padding: 8px;
+	}
+	.dialog {
+		padding: 16px 12px;
+		border-radius: 20px;
+	}
+	.header {
+		flex-wrap: wrap;
+		margin-bottom: 20px;
+	}
+	.title {
+		font-size: 22px;
+	}
+	.actions {
+		width: 100%;
+	}
+	.publishBtn {
+		flex: 1;
+		height: 48px;
+		padding: 0 16px;
+		font-size: 16px;
+	}
+	.closeBtn {
+		width: 48px;
+		height: 48px;
+	}
+	.drop {
+		height: auto;
+		aspect-ratio: 447 / 320;
+	}
+}
