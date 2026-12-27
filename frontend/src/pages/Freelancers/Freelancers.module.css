@@ -17,6 +17,9 @@
 .status {
 	composes: status from '../Orders/Orders.module.css';
 }
+.logoFooter {
+	composes: logoFooter from '../Orders/Orders.module.css';
+}
 
 .error {
 	composes: error from '../Orders/Orders.module.css';
@@ -90,7 +93,7 @@
 	}
 
 	.title {
-		font-size: 40px;
+		font-size: 28px;
 		line-height: 1.1;
 	}
 
