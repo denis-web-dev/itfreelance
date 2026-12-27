@@ -111,63 +111,30 @@
 }
 
 .footer {
-	position: relative;
+	composes: footer from '../Orders/Orders.module.css';
 	margin: 15px 15px 0;
-	max-height: 680px;
-	background: #eca4d7;
-	border-radius: 30px;
-	padding: 219px 82px;
 }
-
 .footerBrand {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex-wrap: wrap;
-	margin-bottom: 210px;
+	composes: footerBrand from '../Orders/Orders.module.css';
 }
-
-.footerWord {
-	font-size: clamp(48px, 12vw, 140px);
-	font-weight: 700;
-	line-height: 1;
-	letter-spacing: -0.04em;
-	color: var(--colorText-primary);
+.logoFooter {
+	composes: logoFooter from '../Orders/Orders.module.css';
 }
-
 .contactsPill {
-	position: absolute;
-	display: flex;
-	align-items: center;
-	padding: 17px 16px;
-	background: var(--color-greyDD);
-	border-radius: 100px;
-	font-size: 20px;
-	line-height: 22px;
-	letter-spacing: -0.02em;
-	color: var(--colorText-primary);
-	top: 48%;
+	composes: contactsPill from '../Orders/Orders.module.css';
 }
-
 .footerBottom {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
+	composes: footerBottom from '../Orders/Orders.module.css';
 }
-
 .copy {
-	font-family: Arial;
-	margin: 0;
-	font-size: 16px;
-	line-height: 1.2;
-	color: var(--colorText-white);
+	composes: copy from '../Orders/Orders.module.css';
 }
-
 .privacy {
-	font-size: 20px;
-	line-height: 22px;
-	letter-spacing: -0.02em;
-	color: var(--colorText-primary);
+	composes: privacy from '../Orders/Orders.module.css';
+}
+.artWrap video {
+	display: block;
+	width: 100%;
 }
 
 /* ---------- Adaptive ---------- */
@@ -178,15 +145,6 @@
 
 	.hero {
 		padding: 32px 20px 0;
-	}
-
-	.footer {
-		padding: 36px 20px 24px;
-		border-radius: 28px 28px 0 0;
-	}
-
-	.footerBrand {
-		margin-bottom: 32px;
 	}
 }
 
@@ -201,15 +159,5 @@
 
 	.heroTitle {
 		font-size: 32px;
-	}
-
-	.footerBottom {
-		flex-direction: column;
-		align-items: flex-start;
-	}
-
-	.contactsPill {
-		font-size: 12px;
-		padding: 8px 14px;
 	}
 }

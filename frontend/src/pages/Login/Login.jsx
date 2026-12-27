@@ -82,9 +82,10 @@ function Login() {
 						variant="dark"
 						className={styles['block-bg-close-btn-entrance']}
 						ariaLabel="Закрыть"
+						onClick={() => navigate('/')}
 					/>
 
-					<svg
+					{/* <svg
 						className={styles['block-bg-svg']}
 						width="1410"
 						height="738"
@@ -96,7 +97,7 @@ function Login() {
 							d="M1358.9 40.8078C1349.57 50.1431 1349.57 65.2787 1358.9 74.6141L1401.21 116.924C1406.84 122.55 1410 130.181 1410 138.137V708C1410 724.569 1396.57 738 1380 738H30C13.4315 738 0 724.569 0 708V30C0 13.4315 13.4315 0 30 0H1342C1363.3 0 1373.96 25.7487 1358.9 40.8078Z"
 							fill="white"
 						/>
-					</svg>
+					</svg> */}
 
 					{serverError && (
 						<p style={{ color: 'red', textAlign: 'center', marginBottom: '10px' }}>{serverError}</p>

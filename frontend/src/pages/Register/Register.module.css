@@ -1,277 +1,31 @@
-@import '../../styles/vars.css';
-
-.wrapper {
-	padding: 15px;
-	min-height: 100vh;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-
 .wrapper-registration {
-	align-content: center;
-	padding: 15px;
-	min-height: 100vh;
+	composes: page from '../Login/Login.module.css';
 	background: #eca4d7;
 }
-
 .block-bg {
-	position: relative;
-	display: grid;
-	justify-items: center;
-	max-width: 1890px;
-	width: 100%;
-	margin: 0 auto;
-	overflow: hidden;
+	composes: card from '../Login/Login.module.css';
 }
-.block-bg-svg {
-	width: 100%;
-	height: auto;
-	display: block;
-	border-radius: 0 0 30px 30px;
+.main-title-registration {
+	composes: title from '../Login/Login.module.css';
 }
-
-.bg-mobile-svg {
-	display: none;
-}
-
 .block-bg-close-btn-registration {
-	position: absolute;
-	right: 0;
-	top: 47px;
+	composes: close from '../Login/Login.module.css';
 }
-
-.main-title {
-	position: absolute;
-
-	left: 25px;
-	top: 0;
-	font-size: 80px;
-	line-height: 99px;
-	letter-spacing: -0.02em;
-	text-align: left;
-	color: var(--colorText-primary);
-	z-index: 1;
-}
-
 .form__container-registration {
-	position: absolute;
-	max-width: 430px;
-	left: 50%;
-	top: 24%;
-	transform: translateX(-50%);
+	composes: form from '../Login/Login.module.css';
+	gap: 4px;
 }
 .form__btn-reg {
-	width: 430px;
-	height: 56px;
-	padding: 12px 16px;
-	background: #37f737;
-	border-radius: 100px;
-
-	font-family: Unbounded;
-	font-weight: 400;
-	font-size: 20px;
-	line-height: 22px;
-	letter-spacing: -0.02em;
-
-	color: var(--colorText-primary);
-	margin-top: 8px;
+	composes: btn from '../Login/Login.module.css';
 	margin-bottom: 16px;
-
-	&.form__btn-reg:active {
-		background: #1a1a1a;
-		color: #fff;
-		transition: ease-in 0.2s;
-	}
-
-	&.form__btn-reg:hover {
-		background: #1a1a1a;
-		color: #fff;
-		transition: ease-in 0.2s;
-	}
-}
-
-.form__text-reg {
-	width: 430px;
-	font-family: Arial;
-	font-weight: 400;
-	font-size: 14px;
-	line-height: 1.2;
-	text-align: center;
-
-	color: var(--colorText-secondary);
-}
-
-.account__link-registration {
-	position: absolute;
-	bottom: 20px;
-	text-align: center;
-	font-size: 16px;
-}
-
-.account__entrance-reg {
-	font-family: Arial;
-	font-weight: 400;
-	font-size: 20px;
-	line-height: 1.15;
-
-	margin-right: 8px;
-
-	color: var(--colorText-secondary);
-}
-
-.form__legal-text {
-	font-family: Arial;
-	font-size: 14px;
-	text-align: center;
-	color: var(--colorText-secondary);
-	margin-top: 15px;
 }
 .register-checkbox span {
-	font-family: Arial;
 	font-size: 14px;
-	text-align: left;
 	color: var(--colorText-secondary);
 }
-
+.account__link-registration {
+	composes: bottom from '../Login/Login.module.css';
+}
 .account__link-enter {
-	font-family: Unbounded;
-	font-weight: 400;
-	font-size: 18px;
-	line-height: 20px;
-	letter-spacing: -0.02em;
-	text-decoration-line: underline !important;
-
-	color: var(--colorText-primary);
-}
-
-/* Адаптив */
-
-@media (max-width: 1440px) {
-	.block-bg-close-btn-registration {
-		top: 34px;
-	}
-}
-
-@media (max-width: 1024px) {
-	.main-title,
-	.main-title-registration {
-		font-size: 60px;
-		line-height: 1.1;
-		left: 20px;
-		top: 16px;
-	}
-
-	.block-bg-close-btn-registration {
-		right: 12px;
-		top: 24px;
-	}
-
-	.form__container-registration {
-		top: 22%;
-		max-width: 380px;
-		width: 90%;
-	}
-
-	.form__btn-reg {
-		width: 100%;
-		height: 52px;
-		font-size: 18px;
-	}
-}
-
-@media (max-width: 768px) {
-	.wrapper-registration {
-		padding: 0;
-		align-content: stretch;
-	}
-
-	.block-bg {
-		min-height: 100vh;
-		background: #fff;
-		border-radius: 20px;
-		overflow: hidden;
-	}
-
-	.block-bg-svg {
-		display: none;
-	}
-
-	.bg-mobile-svg {
-		display: block;
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-	}
-
-	.main-title,
-	.main-title-registration {
-		position: absolute;
-		left: 20px;
-		top: 20px;
-		font-size: 32px;
-		line-height: 1.1;
-		max-width: 200px;
-		z-index: 2;
-	}
-
-	.block-bg-close-btn-registration {
-		right: 16px;
-		top: 16px;
-		z-index: 3;
-	}
-
-	.form__container-registration {
-		position: relative;
-		left: auto;
-		top: auto;
-		transform: none;
-		margin: 120px auto 0;
-		width: calc(100% - 40px);
-		max-width: 430px;
-		z-index: 2;
-	}
-
-	.form__btn-reg {
-		width: 100%;
-		height: 52px;
-		font-size: 18px;
-	}
-
-	.account__link-registration {
-		position: relative;
-		bottom: auto;
-		margin: 24px auto 40px;
-		z-index: 2;
-	}
-
-	.account__entrance-reg {
-		font-size: 14px;
-	}
-
-	.account__link-enter {
-		font-size: 14px;
-	}
-}
-
-@media (max-width: 425px) {
-	.wrapper-registration {
-		padding: 8px;
-	}
-	.main-title,
-	.main-title-registration {
-		font-size: 28px;
-		max-width: 180px;
-	}
-
-	.block-bg-close-btn-registration {
-		width: 48px;
-		height: 48px;
-	}
-
-	.form__container-registration {
-		margin-top: 100px;
-		width: calc(100% - 32px);
-	}
+	composes: link from '../Login/Login.module.css';
 }
