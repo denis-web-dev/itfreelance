@@ -12,14 +12,12 @@ import {
 } from '../../services/conversationsApi';
 import styles from './Messages.module.css';
 
-// "Сегодня" или дата ДД.ММ.ГГ
 const formatDay = (iso) => {
 	const date = new Date(iso);
 	if (date.toDateString() === new Date().toDateString()) return 'Сегодня';
 	return date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' });
 };
 
-// Чат создан, а сообщений ещё нет: показываем приветствие по роли
 const PLACEHOLDERS = {
 	FREELANCER: 'Заказчик выбрал вас исполнителем!',
 	CUSTOMER: 'Вы выбрали исполнителя. Напишите ему первым',
@@ -38,13 +36,11 @@ export default function Messages() {
 	const [error, setError] = useState('');
 	const [confirmId, setConfirmId] = useState(null);
 
-	// Поиск уходит на сервер через 300 мс после последнего нажатия клавиши
 	useEffect(() => {
 		const timer = setTimeout(() => setQuery(search.trim()), 300);
 		return () => clearTimeout(timer);
 	}, [search]);
 
-	// Ссылка с ?order=: находим чат этого заказа и открываем его
 	useEffect(() => {
 		if (!orderParam) return;
 		let ignore = false;
@@ -70,7 +66,6 @@ export default function Messages() {
 		};
 	}, [orderParam, navigate, setSearchParams, logout]);
 
-	// Список чатов
 	useEffect(() => {
 		if (orderParam) return;
 		let ignore = false;
@@ -104,7 +99,6 @@ export default function Messages() {
 		};
 	}, [query, orderParam, logout]);
 
-	// Закрытие окна удаления по Esc и по клику вне меню
 	useEffect(() => {
 		if (confirmId === null) return;
 
