@@ -8,8 +8,9 @@ export const sendPasswordResetEmail = async ({ to, link }) => {
 		return;
 	}
 	if (process.env.NODE_ENV === 'production') {
-		// Сюда позже подключим SMTP; ссылку в журнал не печатаем: это секрет
-		throw new Error('Отправка писем не настроена');
+		// SMTP ещё не подключён: не пишем в логи ни адрес, ни ссылку с токеном
+		console.error('[mailer] Письмо не отправлено: SMTP не настроен');
+	} else {
+		console.log(`\n[Письмо] Сброс пароля для ${to}\n${link}\n`);
 	}
-	console.log(`\n[Письмо] Сброс пароля для ${to}\n${link}\n`);
 };
