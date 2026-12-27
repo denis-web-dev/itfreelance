@@ -4,7 +4,7 @@
 	margin: 0 auto;
 	padding: 15px;
 	min-height: 100vh;
-  min-height: 100dvh;
+	min-height: 100dvh;
 }
 
 /* Страница настроек жёлтая, как на макете 4.3 */
@@ -51,4 +51,16 @@
 }
 .reviews {
 	margin-top: 24px;
+}
+@media (max-width: 600px) {
+	.wrapper {
+		padding: 8px;
+	}
+	.content {
+		gap: 8px;
+		margin-top: 8px;
+	}
+	.reviews {
+		margin-top: 0;
+	}
 }

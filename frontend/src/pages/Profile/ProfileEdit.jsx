@@ -151,6 +151,7 @@ export default function ProfileEdit() {
 						logout();
 						return;
 					}
+					setAvatarError(uploadError.message || 'Профиль сохранён, но фото загрузить не удалось');
 					updateUser({
 						fullName: result.data.profile.fullName,
 						avatarUrl,
