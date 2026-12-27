@@ -48,7 +48,6 @@ export default function Chat() {
 		};
 	}, [id, logout, reloadKey]);
 
-	// «Назад»: на предыдущую страницу, а если страницу открыли напрямую, к списку чатов
 	const handleBack = () => {
 		if (location.key !== 'default') navigate(-1);
 		else navigate('/messages');
