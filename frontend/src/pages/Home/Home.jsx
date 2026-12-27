@@ -5,7 +5,7 @@ import styles from './Home.module.css';
 import heroVideo from '../../assets/img-home/video-main.webm';
 import logo from '../../assets/img-header/Logo.png';
 import UserIcon from '../../components/Icons/UserIcon';
-import logoFooter from '../../assets/img-home/logo-footer.png';
+import Footer from '../../components/Footer/Footer';
 
 function Home() {
 	return (
@@ -47,21 +47,7 @@ function Home() {
 					</section>
 				</main>
 
-				<footer className={styles['footer']}>
-					<div className={styles['footerBrand']}>
-						<Link to="/contacts" className={styles['contactsPill']}>
-							Контакты
-						</Link>
-						<img src={logoFooter} alt="itfreelance" className={styles.logoFooter} />
-					</div>
-
-					<div className={styles['footerBottom']}>
-						<p className={styles['copy']}>© Itfreelance • Monochrome Studio • 2026</p>
-						<Link to="/privacy" className={styles['privacy']}>
-							Политика конфиденциальности
-						</Link>
-					</div>
-				</footer>
+				<Footer className={styles.footerSpace} />
 			</div>
 		</div>
 	);

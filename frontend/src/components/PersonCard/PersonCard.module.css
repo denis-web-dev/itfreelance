@@ -48,9 +48,9 @@
 .label {
 	font-family: var(--font-secondery);
 	font-size: 16px;
-line-height: 1.2;
+	line-height: 1.2;
 
-color: var(--colorText-secondary);
+	color: var(--colorText-secondary);
 }
 
 .value {
@@ -88,13 +88,16 @@ color: var(--colorText-secondary);
 	transition:
 		background-color 0.2s,
 		color 0.2s;
-}bgPersonCard
-
-.favoriteActive {
+}
+bgPersonCard .favoriteActive {
 	background: #1a1a1a;
 	color: #eba2d8;
 }
-.card { isolation: isolate; --nw: 64px; --nh: 110px; }
+.card {
+	isolation: isolate;
+	--nw: 64px;
+	--nh: 110px;
+}
 .card::before {
 	content: '';
 	position: absolute;
@@ -104,17 +107,48 @@ color: var(--colorText-secondary);
 	border-radius: 20px;
 	/* скопируйте сюда объявление --notch и обе маски из OrderCard.module.css */
 }
-.favorite { top: 22px; right: 5px; }
-.name { padding-right: 40px; overflow-wrap: anywhere; }
-.actions { flex-wrap: wrap; }
-.actions > :first-child { flex: 1; }
+.favorite {
+	top: 22px;
+	right: 5px;
+}
+.name {
+	padding-right: 40px;
+	overflow-wrap: anywhere;
+}
+.actions {
+	flex-wrap: wrap;
+}
+.actions > :first-child {
+	flex: 1;
+}
 
 @media (max-width: 600px) {
-	.card { --nw: 56px; --nh: 96px; }
-	.content { gap: 10px; padding: 20px 15px; }
-	.favorite { top: 17px; right: 2px; }
-	.name { font-size: 18px; }
-	.avatar { width: 80px; height: 80px; }
-	.field { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; }
-	.label, .value { font-size: 14px; }
+	.card {
+		--nw: 56px;
+		--nh: 96px;
+	}
+	.content {
+		gap: 10px;
+		padding: 20px 15px;
+	}
+	.favorite {
+		top: 17px;
+		right: 2px;
+	}
+	.name {
+		font-size: 18px;
+	}
+	.avatar {
+		width: 80px;
+		height: 80px;
+	}
+	.field {
+		display: grid;
+		grid-template-columns: 112px minmax(0, 1fr);
+		align-items: center;
+	}
+	.label,
+	.value {
+		font-size: 14px;
+	}
 }

@@ -52,7 +52,7 @@
 }
 
 @media (max-width: 1000px) {
-		.layout {
+	.layout {
 		grid-template-columns: minmax(0, 1fr);
 	}
 

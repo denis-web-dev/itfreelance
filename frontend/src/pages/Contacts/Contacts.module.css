@@ -47,26 +47,6 @@
 .mascot img {
 	display: block;
 }
-
-.footer {
-	composes: footer from '../Orders/Orders.module.css';
+.footerSpace {
 	margin: 0 15px;
-}
-.footerBrand {
-	composes: footerBrand from '../Orders/Orders.module.css';
-}
-.logoFooter {
-	composes: logoFooter from '../Orders/Orders.module.css';
-}
-.contactsPill {
-	composes: contactsPill from '../Orders/Orders.module.css';
-}
-.footerBottom {
-	composes: footerBottom from '../Orders/Orders.module.css';
-}
-.copy {
-	composes: copy from '../Orders/Orders.module.css';
-}
-.privacy {
-	composes: privacy from '../Orders/Orders.module.css';
 }

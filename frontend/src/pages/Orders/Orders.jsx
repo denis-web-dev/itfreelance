@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import ProfileHeader from '../../components/Profile/ProfileHeader/ProfileHeader';
 import OrdersFilters from '../../components/OrdersFilters/OrdersFilters';
 import OrderCard from '../../components/OrderCard/OrderCard';
@@ -8,8 +8,7 @@ import { useOrders } from '../../hooks/useOrders';
 import CardBg from '../../components/CardBg/CardBg';
 import bgImage from '../../assets/img-header/bg.png';
 import eyesOrder from '../../assets/img-orders/eyes-order.png';
-import logoFooter from '../../assets/img-home/logo-footer.png';
-import { useNavigate } from 'react-router-dom';
+import Footer from '../../components/Footer/Footer';
 import { useAuth } from '../../contexts/AuthContext';
 import styles from './Orders.module.css';
 
@@ -84,21 +83,7 @@ export default function Orders() {
 						</div>
 					</div>
 				</main>
-				<footer className={styles['footer']}>
-					<div className={styles['footerBrand']}>
-						<Link to="/contacts" className={styles['contactsPill']}>
-							Контакты
-						</Link>
-						<img src={logoFooter} alt="itfreelance" className={styles.logoFooter} />
-					</div>
-
-					<div className={styles['footerBottom']}>
-						<p className={styles['copy']}>© Itfreelance • Monochrome Studio • 2026</p>
-						<Link to="/privacy" className={styles['privacy']}>
-							Политика конфиденциальности
-						</Link>
-					</div>
-				</footer>
+				<Footer className={styles.footerSpace} />
 			</div>
 		</div>
 	);

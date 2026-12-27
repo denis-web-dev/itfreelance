@@ -110,31 +110,13 @@
 	pointer-events: none;
 }
 
-.footer {
-	composes: footer from '../Orders/Orders.module.css';
-	margin: 15px 15px 0;
-}
-.footerBrand {
-	composes: footerBrand from '../Orders/Orders.module.css';
-}
-.logoFooter {
-	composes: logoFooter from '../Orders/Orders.module.css';
-}
-.contactsPill {
-	composes: contactsPill from '../Orders/Orders.module.css';
-}
-.footerBottom {
-	composes: footerBottom from '../Orders/Orders.module.css';
-}
-.copy {
-	composes: copy from '../Orders/Orders.module.css';
-}
-.privacy {
-	composes: privacy from '../Orders/Orders.module.css';
-}
 .artWrap video {
 	display: block;
 	width: 100%;
+}
+
+.footerSpace {
+	margin: 15px 15px 0;
 }
 
 /* ---------- Adaptive ---------- */
