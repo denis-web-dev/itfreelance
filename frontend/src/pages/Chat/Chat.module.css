@@ -8,6 +8,7 @@
 	padding: 20px 28px 32px;
 	background: #fff;
 	border-radius: 30px;
+	margin-top: 17px;
 }
 
 .back {
@@ -31,12 +32,15 @@
 .layout {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 420px;
-	gap: 24px;
+	gap: 12px;
 	align-items: start;
 }
 
+.layout > * {
+	min-width: 0;
+}
+
 @media (max-width: 1024px) {
-	/* панель уходит под чат на всю ширину: кнопки рядом */
 	.row {
 		flex-wrap: nowrap;
 	}
@@ -48,8 +52,12 @@
 }
 
 @media (max-width: 1000px) {
-	.layout {
-		grid-template-columns: 1fr;
+		.layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.layout > :last-child {
+		order: -1;
 	}
 }
 
@@ -60,7 +68,6 @@
 		gap: 16px;
 	}
 
-	/* панель этапов над перепиской */
 	.layout > :last-child {
 		order: -1;
 	}
@@ -72,8 +79,13 @@
 	}
 
 	.shell {
-		padding: 16px 14px 24px;
+		padding: 12px 8px;
 		border-radius: 22px;
+	}
+
+	.back {
+		margin-bottom: 12px;
+		font-size: 16px;
 	}
 }
 

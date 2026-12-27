@@ -72,6 +72,10 @@ function SubmissionCard({ submission }) {
 	);
 }
 
+const scrollToStage = (el) => {
+	if (el) el.parentElement.scrollLeft = el.offsetLeft;
+};
+
 export default function StagePanel({ conversation, onChanged }) {
 	const { logout } = useAuth();
 	const { role, order, deal } = conversation;
@@ -234,7 +238,11 @@ export default function StagePanel({ conversation, onChanged }) {
 						const isCurrent = dealActive && currentStage?.position === stage.position;
 
 						return (
-							<li key={stage.position} className={styles.stage}>
+							<li
+								key={stage.position}
+								ref={isCurrent ? scrollToStage : undefined}
+								className={styles.stage}
+							>
 								<StatusBadge badge={getStageBadge(stage)} className={styles.stageBadge} />
 								<div className={styles.stageBody}>
 									<span className={styles.stageTitle}>{stage.title}</span>
