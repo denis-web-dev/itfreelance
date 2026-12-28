@@ -107,6 +107,14 @@ const toDto = ({ customer, favorites, deadline, _count, executor, deal, ...order
 	},
 });
 
+// Сделку и исполнителя видят только заказчик и исполнитель (после резерва средств)
+const hidePrivate = (dto, viewerId) => {
+	if (dto.customer.id === viewerId) return dto;
+	if (dto.executorId === viewerId && dto.deal?.status !== 'AWAITING_FUNDS') return dto;
+	const hidden = dto.executorId === viewerId; // выбран, но ещё не должен об этом знать
+	return { ...dto, executorId: null, deal: null, status: hidden ? 'OPEN' : dto.status };
+};
+
 // Находит заказ и проверяет, что он принадлежит пользователю
 const findOwnedOrder = async (orderId, userId) => {
 	const order = await prisma.order.findUnique({
@@ -328,13 +336,15 @@ export const getOrder = async (orderId, viewer) => {
 		order.status === 'OPEN' || isOwner || order.executorId === viewer.id || myResponse !== null;
 	if (!canSee) throw ApiError.notFound('Заказ не найден');
 
-	const dto = toDto(order);
+	const dto = hidePrivate(toDto(order), viewer.id);
 
 	if (isOwner) {
 		Object.assign(dto, await loadOwnerExtras(orderId));
 	} else if (viewer.role === 'FREELANCER') {
-		dto.myResponse = myResponse;
+		const notFunded = order.deal?.status === 'AWAITING_FUNDS' && myResponse?.status === 'SELECTED';
+		dto.myResponse = notFunded ? { ...myResponse, status: 'PENDING' } : myResponse;
 	}
+
 	return dto;
 };
 
@@ -379,13 +389,6 @@ export const updateOrder = async (userId, orderId, input) => {
 			}
 		}
 
-		// Условие status: 'OPEN' прямо в запросе защищает от гонки
-		const { count } = await tx.order.updateMany({
-			where: { id: orderId, customerId: userId, status: 'OPEN' },
-			data,
-		});
-		if (count === 0) throw ApiError.conflict('Заказ нельзя изменить в текущем статусе');
-
 		if (changesStages) {
 			await tx.orderStage.deleteMany({ where: { orderId } });
 			if (input.stages) {
@@ -399,6 +402,12 @@ export const updateOrder = async (userId, orderId, input) => {
 				});
 			}
 		}
+
+		const { count } = await tx.order.updateMany({
+			where: { id: orderId, customerId: userId, status: 'OPEN' },
+			data,
+		});
+		if (count === 0) throw ApiError.conflict('Заказ нельзя изменить в текущем статусе');
 	});
 
 	return getOrder(orderId, { id: userId });
@@ -462,6 +471,15 @@ export const selectResponse = async (customerId, orderId, responseId) => {
 		if (!response) throw ApiError.notFound('Отклик не найден');
 		if (response.status === 'REJECTED') throw ApiError.conflict('Этот отклик уже отклонён');
 
+		// Сначала блокируем строку заказа и только потом читаем бюджет: иначе он может измениться между ними
+		const { count } = await tx.order.updateMany({
+			where: { id: orderId, customerId, status: 'OPEN' },
+			data: { status: 'IN_PROGRESS', executorId: response.freelancerId },
+		});
+		if (count === 0) {
+			throw ApiError.conflict('Исполнителя можно выбрать только у открытого заказа');
+		}
+
 		// Для безопасной сделки нужна сумма: бюджет заказа (у заказа с этапами это сумма этапов)
 		const details = await tx.order.findUnique({
 			where: { id: orderId },
@@ -475,15 +493,6 @@ export const selectResponse = async (customerId, orderId, responseId) => {
 		});
 		if (details.budget == null) {
 			throw ApiError.conflict('Укажите бюджет заказа, чтобы назначить исполнителя');
-		}
-
-		// Условие status: 'OPEN' в запросе защищает от гонки: два выбора разом не пройдут оба
-		const { count } = await tx.order.updateMany({
-			where: { id: orderId, customerId, status: 'OPEN' },
-			data: { status: 'IN_PROGRESS', executorId: response.freelancerId },
-		});
-		if (count === 0) {
-			throw ApiError.conflict('Исполнителя можно выбрать только у открытого заказа');
 		}
 
 		await tx.orderResponse.update({ where: { id: responseId }, data: { status: 'SELECTED' } });
@@ -592,7 +601,13 @@ const findOrdersPage = async (where, userId, { page, limit }) => {
 			select: listSelectFor(userId),
 		}),
 	]);
-	return { items: items.map(toDto), total, page, limit, pages: Math.ceil(total / limit) };
+	return {
+		items: items.map((item) => hidePrivate(toDto(item), userId)),
+		total,
+		page,
+		limit,
+		pages: Math.ceil(total / limit),
+	};
 };
 
 // «Сделки» исполнителя: заказы, где выбрали меня и заказчик уже зарезервировал средства

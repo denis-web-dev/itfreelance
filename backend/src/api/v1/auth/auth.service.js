@@ -136,10 +136,20 @@ export const refreshTokens = async (refreshToken) => {
 		throw ApiError.unauthorized('Refresh token истёк или не найден');
 	}
 
-	// Удаляем старый refresh-токен (одноразовый)
-	await prisma.refreshToken.delete({ where: { token: refreshToken } });
+const user = await prisma.user.findUnique({
+	where: { id: payload.userId },
+	select: { id: true, role: true, isActive: true },
+});
+if (!user || !user.isActive) {
+	await prisma.refreshToken.deleteMany({ where: { userId: payload.userId } });
+	throw ApiError.unauthorized('Аккаунт недоступен');
+}
 
-	const newPayload = { userId: payload.userId, role: payload.role };
+// Токен одноразовый: из двух одновременных запросов пройдёт только один
+const { count } = await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+if (count === 0) throw ApiError.unauthorized('Refresh token уже использован');
+
+const newPayload = { userId: user.id, role: user.role };
 	const newAccessToken = generateAccessToken(newPayload);
 	const newRefreshToken = generateRefreshToken(newPayload);
 
