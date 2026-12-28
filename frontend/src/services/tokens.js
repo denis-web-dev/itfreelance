@@ -1,15 +1,13 @@
 const ACCESS_KEY = 'accessToken';
-const REFRESH_KEY = 'refreshToken';
 
-export const saveTokens = ({ accessToken, refreshToken }) => {
+export const saveTokens = ({ accessToken }) => {
 	localStorage.setItem(ACCESS_KEY, accessToken);
-	localStorage.setItem(REFRESH_KEY, refreshToken);
+	localStorage.removeItem('refreshToken'); // остаток от старой версии
 };
 
 export const getAccessToken = () => localStorage.getItem(ACCESS_KEY);
-export const getRefreshToken = () => localStorage.getItem(REFRESH_KEY);
 
 export const clearTokens = () => {
 	localStorage.removeItem(ACCESS_KEY);
-	localStorage.removeItem(REFRESH_KEY);
+	localStorage.removeItem('refreshToken');
 };

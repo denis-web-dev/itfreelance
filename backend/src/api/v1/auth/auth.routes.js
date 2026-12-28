@@ -4,7 +4,6 @@ import { passwordResetRateLimiter } from '../../../middleware/rateLimiter.js';
 import {
 	registerSchema,
 	loginSchema,
-	refreshSchema,
 	forgotPasswordSchema,
 	resetPasswordSchema,
 } from '../../../schemas/auth.schema.js';
@@ -20,7 +19,7 @@ router.post('/register', validate(registerSchema), authController.register);
 router.post('/login', validate(loginSchema), authController.login);
 
 // Обновление токенов
-router.post('/refresh', validate(refreshSchema), authController.refresh);
+router.post('/refresh', authController.refresh);
 
 // Выход
 router.post('/logout', authController.logout);

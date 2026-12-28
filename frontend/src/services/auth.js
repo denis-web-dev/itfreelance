@@ -9,8 +9,9 @@ export const registerUser = ({ email, password, role, fullName, consent }) =>
 export const loginUser = ({ email, password }) =>
 	request('/auth/login', { method: 'POST', body: { email, password } });
 
-export const refreshTokens = (refreshToken) =>
-	request('/auth/refresh', { method: 'POST', body: { refreshToken } });
+export const refreshTokens = () => request('/auth/refresh', { method: 'POST' });
+
+export const logoutUser = () => request('/auth/logout', { method: 'POST' });
 
 export const forgotPassword = (email) =>
 	request('/auth/forgot-password', { method: 'POST', body: { email } });

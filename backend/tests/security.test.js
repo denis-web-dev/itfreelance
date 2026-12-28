@@ -2,11 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import { prisma, resetDb } from './helpers/db.js';
-import { authHeader, createUser, register } from './helpers/auth.js';
+import { authHeader, createUser, refreshCookie, register } from './helpers/auth.js';
 
 const ORDERS = '/api/v1/orders';
-const refresh = (refreshToken) =>
-	request(app).post('/api/v1/auth/refresh').send({ refreshToken });
+const refresh = (cookie) => request(app).post('/api/v1/auth/refresh').set('Cookie', cookie);
 const post = (user, url, body) =>
 	request(app).post(`${ORDERS}${url}`).set(authHeader(user.accessToken)).send(body);
 const get = (user, url) => request(app).get(`${ORDERS}${url}`).set(authHeader(user.accessToken));
@@ -14,35 +13,35 @@ const get = (user, url) => request(app).get(`${ORDERS}${url}`).set(authHeader(us
 beforeEach(resetDb);
 
 describe('Обновление токенов', () => {
-	const registered = async () => (await register()).body.data;
+	const registered = async () => {
+		const res = await register();
+		return { user: res.body.data.user, cookie: refreshCookie(res) };
+	};
 
 	it('заблокированный пользователь не получает новые токены', async () => {
-		const { user, tokens } = await registered();
+		const { user, cookie } = await registered();
 		await prisma.user.update({ where: { id: user.id }, data: { isActive: false } });
 
-		const res = await refresh(tokens.refreshToken);
+		const res = await refresh(cookie);
 
 		expect(res.status).toBe(401);
 		expect(await prisma.refreshToken.count()).toBe(0);
 	});
 
 	it('роль берётся из базы, а не из старого токена', async () => {
-		const { user, tokens } = await registered();
+		const { user, cookie } = await registered();
 		await prisma.user.update({ where: { id: user.id }, data: { role: 'CUSTOMER' } });
 
-		const res = await refresh(tokens.refreshToken);
+		const res = await refresh(cookie);
 
 		const [, payload] = res.body.data.accessToken.split('.');
 		expect(JSON.parse(Buffer.from(payload, 'base64url')).role).toBe('CUSTOMER');
 	});
 
 	it('из двух одновременных запросов с одним токеном проходит один', async () => {
-		const { tokens } = await registered();
+		const { cookie } = await registered();
 
-		const results = await Promise.all([
-			refresh(tokens.refreshToken),
-			refresh(tokens.refreshToken),
-		]);
+		const results = await Promise.all([refresh(cookie), refresh(cookie)]);
 
 		expect(results.map((res) => res.status).sort()).toEqual([200, 401]);
 	});

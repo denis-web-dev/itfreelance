@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import prisma from '../src/lib/prisma.js';
-import { PASSWORD, createUser, login } from './helpers/auth.js';
+import { PASSWORD, createUser, login, refreshCookie } from './helpers/auth.js';
 
 const NEW_PASSWORD = 'NewPassw0rd';
 const EMAIL = 'ivan@example.com';
@@ -15,7 +15,7 @@ const changePassword = (user, body) =>
 	request(app).post('/api/v1/settings/password').set(bearer(user)).send(body);
 const removeAccount = (user, body) =>
 	request(app).delete('/api/v1/settings/account').set(bearer(user)).send(body);
-const refresh = (refreshToken) => request(app).post('/api/v1/auth/refresh').send({ refreshToken });
+const refresh = (cookie) => request(app).post('/api/v1/auth/refresh').set('Cookie', cookie);
 
 beforeEach(async () => {
 	await prisma.user.deleteMany();
@@ -96,8 +96,8 @@ describe('Настройки: смена пароля', () => {
 			newPassword: NEW_PASSWORD,
 		});
 
-		expect((await refresh(user.refreshToken)).status).toBe(401);
-		const fresh = await refresh(res.body.data.refreshToken);
+		expect((await refresh(user.refreshCookie)).status).toBe(401);
+		const fresh = await refresh(refreshCookie(res));
 		expect(fresh.status).toBe(200);
 		expect(res.body.data.accessToken).toBeTruthy();
 	});
@@ -112,7 +112,7 @@ describe('Настройки: смена пароля', () => {
 
 		expect(res.status).toBe(400);
 		expect((await login(EMAIL, PASSWORD)).status).toBe(200);
-		expect((await refresh(user.refreshToken)).status).toBe(200);
+		expect((await refresh(user.refreshCookie)).status).toBe(200);
 	});
 
 	it('слабый или совпадающий с текущим новый пароль: 400', async () => {
@@ -179,7 +179,7 @@ describe('Настройки: удаление аккаунта', () => {
 
 		expect(res.status).toBe(200);
 		expect((await login(EMAIL, PASSWORD)).status).toBe(401);
-		expect((await refresh(user.refreshToken)).status).toBe(401);
+		expect((await refresh(user.refreshCookie)).status).toBe(401);
 		expect((await getSettings(user)).status).toBe(401);
 
 		const saved = await prisma.user.findUnique({ where: { id: user.id } });

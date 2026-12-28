@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { logoutUser } from '../services/auth';
 import { clearTokens } from '../services/tokens';
 
 const AuthContext = createContext(null);
@@ -63,6 +64,7 @@ export const AuthProvider = ({ children }) => {
 	}, []);
 
 	const logout = useCallback(() => {
+		logoutUser().catch(() => {});
 		setUser(null);
 		localStorage.removeItem('user');
 		clearTokens();
