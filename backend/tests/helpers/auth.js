@@ -19,6 +19,10 @@ export const register = (overrides) =>
 export const login = (email, password = PASSWORD) =>
 	request(app).post('/api/v1/auth/login').send({ email, password });
 
+// 'refreshToken=...' из заголовка Set-Cookie, чтобы отправить обратно
+export const refreshCookie = (res) =>
+	res.headers['set-cookie']?.find((c) => c.startsWith('refreshToken='))?.split(';')[0];
+
 export const authHeader = (token) => ({ Authorization: `Bearer ${token}` });
 // Регистрирует пользователя и возвращает его id и токены
 export const createUser = async (overrides) => {
@@ -27,6 +31,6 @@ export const createUser = async (overrides) => {
 		id: res.body.data.user.id,
 		email: res.body.data.user.email,
 		accessToken: res.body.data.tokens.accessToken,
-		refreshToken: res.body.data.tokens.refreshToken,
+		refreshCookie: refreshCookie(res),
 	};
 };

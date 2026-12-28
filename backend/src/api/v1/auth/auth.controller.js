@@ -1,64 +1,53 @@
 import * as authService from './auth.service.js';
+import ApiError from '../../../utils/ApiError.js';
+import { setRefreshCookie, clearRefreshCookie } from '../../../utils/refreshCookie.js';
 
-/**
- * POST /api/v1/auth/register
- */
+// refresh-токен уходит в cookie, в тело ответа только access-токен
+const sendSession = (res, status, message, { user, tokens }) => {
+	setRefreshCookie(res, tokens.refreshToken);
+	res.status(status).json({
+		success: true,
+		message,
+		data: { user, tokens: { accessToken: tokens.accessToken } },
+	});
+};
+
 export const register = async (req, res, next) => {
 	try {
 		const result = await authService.registerUser(req.body);
-		res.status(201).json({
-			success: true,
-			message: 'Регистрация прошла успешно',
-			data: result,
-		});
+		sendSession(res, 201, 'Регистрация прошла успешно', result);
 	} catch (error) {
 		next(error);
 	}
 };
 
-/**
- * POST /api/v1/auth/login
- */
 export const login = async (req, res, next) => {
 	try {
 		const result = await authService.loginUser(req.body);
-		res.status(200).json({
-			success: true,
-			message: 'Вход выполнен успешно',
-			data: result,
-		});
+		sendSession(res, 200, 'Вход выполнен успешно', result);
 	} catch (error) {
 		next(error);
 	}
 };
 
-/**
- * POST /api/v1/auth/refresh
- */
 export const refresh = async (req, res, next) => {
 	try {
-		const { refreshToken } = req.body;
-		const result = await authService.refreshTokens(refreshToken);
-		res.status(200).json({
-			success: true,
-			data: result,
-		});
+		const token = req.cookies.refreshToken;
+		if (!token) throw ApiError.unauthorized('Требуется вход');
+
+		const { accessToken, refreshToken } = await authService.refreshTokens(token);
+		setRefreshCookie(res, refreshToken);
+		res.status(200).json({ success: true, data: { accessToken } });
 	} catch (error) {
 		next(error);
 	}
 };
 
-/**
- * POST /api/v1/auth/logout
- */
 export const logout = async (req, res, next) => {
 	try {
-		const { refreshToken } = req.body ?? {};
-		await authService.logoutUser(refreshToken);
-		res.status(200).json({
-			success: true,
-			message: 'Выход выполнен успешно',
-		});
+		await authService.logoutUser(req.cookies.refreshToken);
+		clearRefreshCookie(res);
+		res.status(200).json({ success: true, message: 'Выход выполнен успешно' });
 	} catch (error) {
 		next(error);
 	}

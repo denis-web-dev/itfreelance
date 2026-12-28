@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import { prisma, resetDb } from './helpers/db.js';
-import { PASSWORD, login, register } from './helpers/auth.js';
+import { PASSWORD, login, refreshCookie, register } from './helpers/auth.js';
 
 const API = '/api/v1/auth';
-const refresh = (refreshToken) => request(app).post(`${API}/refresh`).send({ refreshToken });
+const refresh = (cookie = '') => request(app).post(`${API}/refresh`).set('Cookie', cookie);
 
 beforeEach(resetDb);
 
@@ -21,7 +21,9 @@ describe('POST /register', () => {
 			fullName: 'Иван Петров',
 		});
 		expect(res.body.data.tokens.accessToken).toEqual(expect.any(String));
-		expect(res.body.data.tokens.refreshToken).toEqual(expect.any(String));
+		// refresh-токен только в httpOnly cookie, не в теле ответа
+		expect(res.body.data.tokens.refreshToken).toBeUndefined();
+		expect(res.headers['set-cookie'][0]).toMatch(/refreshToken=.+HttpOnly.+SameSite=Strict/);
 
 		const user = await prisma.user.findUnique({
 			where: { email: 'ivan@example.com' },
@@ -158,7 +160,7 @@ describe('POST /login', () => {
 		const first = await login('ivan@example.com');
 		const second = await login('ivan@example.com');
 
-		expect(first.body.data.tokens.refreshToken).not.toBe(second.body.data.tokens.refreshToken);
+		expect(refreshCookie(first)).not.toBe(refreshCookie(second));
 		// 1 токен после регистрации и 2 после входов
 		expect(await prisma.refreshToken.count()).toBe(3);
 	});
@@ -172,35 +174,37 @@ describe('POST /login', () => {
 
 describe('POST /refresh', () => {
 	let tokens;
+	let cookie;
 
 	beforeEach(async () => {
 		const res = await register();
 		tokens = res.body.data.tokens;
+		cookie = refreshCookie(res);
 	});
 
 	it('выдаёт новую пару токенов', async () => {
-		const res = await refresh(tokens.refreshToken);
+		const res = await refresh(cookie);
 
 		expect(res.status).toBe(200);
 		expect(res.body.data.accessToken).toEqual(expect.any(String));
-		expect(res.body.data.refreshToken).not.toBe(tokens.refreshToken);
+		expect(refreshCookie(res)).not.toBe(cookie);
 	});
 
 	it('refresh-токен одноразовый: повторное использование отклоняется', async () => {
-		await refresh(tokens.refreshToken);
-		const second = await refresh(tokens.refreshToken);
+		await refresh(cookie);
+		const second = await refresh(cookie);
 
 		expect(second.status).toBe(401);
 	});
 
 	it('отклоняет произвольную строку', async () => {
-		const res = await refresh('это-не-токен');
+		const res = await refresh('refreshToken=not-a-token');
 
 		expect(res.status).toBe(401);
 	});
 
 	it('отклоняет access-токен вместо refresh', async () => {
-		const res = await refresh(tokens.accessToken);
+		const res = await refresh(`refreshToken=${tokens.accessToken}`);
 
 		expect(res.status).toBe(401);
 	});
@@ -208,32 +212,32 @@ describe('POST /refresh', () => {
 	it('отклоняет токен, срок которого истёк в базе', async () => {
 		await prisma.refreshToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
 
-		const res = await refresh(tokens.refreshToken);
+		const res = await refresh(cookie);
 
 		expect(res.status).toBe(401);
 	});
 
-	it('требует refreshToken в теле запроса', async () => {
-		const res = await request(app).post(`${API}/refresh`).send({});
+	it('отклоняет запрос без cookie', async () => {
+		const res = await refresh();
 
-		expect(res.status).toBe(400);
+		expect(res.status).toBe(401);
 	});
 });
 
 describe('POST /logout', () => {
 	it('удаляет refresh-токен: обновить сессию после выхода нельзя', async () => {
 		const registered = await register();
-		const { refreshToken } = registered.body.data.tokens;
+		const cookie = refreshCookie(registered);
 
-		const out = await request(app).post(`${API}/logout`).send({ refreshToken });
-		const after = await refresh(refreshToken);
+		const out = await request(app).post(`${API}/logout`).set('Cookie', cookie);
+		const after = await refresh(cookie);
 
 		expect(out.status).toBe(200);
 		expect(await prisma.refreshToken.count()).toBe(0);
 		expect(after.status).toBe(401);
 	});
 
-	it('не падает, если тело запроса не передано', async () => {
+	it('не падает без cookie', async () => {
 		const res = await request(app).post(`${API}/logout`);
 
 		expect(res.status).toBe(200);

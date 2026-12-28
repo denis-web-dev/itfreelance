@@ -11,7 +11,7 @@ const EMAIL = 'ivan@example.com';
 const forgot = (email) => request(app).post('/api/v1/auth/forgot-password').send({ email });
 const reset = (token, password) =>
 	request(app).post('/api/v1/auth/reset-password').send({ token, password });
-const refresh = (refreshToken) => request(app).post('/api/v1/auth/refresh').send({ refreshToken });
+const refresh = (cookie) => request(app).post('/api/v1/auth/refresh').set('Cookie', cookie);
 
 const lastToken = () => new URL(outbox.at(-1).link).searchParams.get('token');
 
@@ -97,7 +97,7 @@ describe('POST /auth/reset-password', () => {
 		expect(res.status).toBe(200);
 		expect((await login(EMAIL, NEW_PASSWORD)).status).toBe(200);
 		expect((await login(EMAIL, PASSWORD)).status).toBe(401);
-		expect((await refresh(user.refreshToken)).status).toBe(401);
+		expect((await refresh(user.refreshCookie)).status).toBe(401);
 	});
 
 	it('ссылка работает один раз', async () => {
