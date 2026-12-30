@@ -1,0 +1,6 @@
+[Unit]
+Description=itfreelance backup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/itfreelance-backup

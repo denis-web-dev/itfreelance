@@ -1,0 +1,24 @@
+name: Мониторинг
+
+on:
+  schedule:
+    - cron: '7,37 * * * *' # дважды в час
+  workflow_dispatch: # запуск кнопкой
+
+permissions: {}
+
+jobs:
+  check:
+    name: Сайт доступен
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Главная страница и API
+        run: |
+          curl -fsS --retry 3 --retry-all-errors --max-time 20 -o /dev/null https://itfreelancers.ru/
+          curl -fsS --retry 3 --retry-all-errors --max-time 20 https://itfreelancers.ru/api/health
+
+      - name: Сертификат действует ещё минимум 14 дней
+        run: |
+          echo | openssl s_client -connect itfreelancers.ru:443 -servername itfreelancers.ru 2>/dev/null \
+            | openssl x509 -noout -checkend 1209600
