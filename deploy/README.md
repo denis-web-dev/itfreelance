@@ -4,28 +4,26 @@
 
 ## Расположение
 
-| Что | Где |
-|---|---|
-| Код | /var/www/itfreelance (владелец deploy) |
-| Настройки и секреты | backend/.env (в Git не хранится) |
-| Загрузки пользователей | /var/lib/itfreelance |
-| Служба бэкенда | /etc/systemd/system/itfreelance.service |
-| Конфиг nginx | /etc/nginx/sites-available/itfreelance |
+| Что                    | Где                                     |
+| ---------------------- | --------------------------------------- |
+| Код                    | /var/www/itfreelance (владелец deploy)  |
+| Настройки и секреты    | backend/.env (в Git не хранится)        |
+| Загрузки пользователей | /var/lib/itfreelance                    |
+| Служба бэкенда         | /etc/systemd/system/itfreelance.service |
+| Конфиг nginx           | /etc/nginx/sites-available/itfreelance  |
 
 Бэкенд работает под пользователем itfreelance и слушает только 127.0.0.1:3000.
 
-## Обновление вручную
+## Обновление
 
-    cd /var/www/itfreelance
-    git pull --ff-only
-    cd backend
-    npm ci
-    npx prisma generate
-    npx prisma migrate deploy
-    cd ../frontend
-    npm ci
-    npm run build
-    sudo systemctl restart itfreelance
+После слияния в main GitHub Actions прогоняет проверки и запускает на сервере
+/usr/local/bin/itfreelance-deploy (копия: deploy/deploy.sh).
+
+Запуск вручную, под пользователем deploy:
+
+    itfreelance-deploy
+
+Изменения deploy.sh сами на сервер не попадают: скрипт устанавливается вручную от root.
 
 ## Проверка и журнал
 

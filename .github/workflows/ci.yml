@@ -49,7 +49,7 @@ jobs:
     # Временная база PostgreSQL: существует только пока идёт проверка
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -93,3 +93,28 @@ jobs:
 
       - name: Запуск тестов
         run: npm test
+
+  deploy:
+    name: Обновление сервера
+    # Только после успешных проверок и только для main
+    needs: [frontend, backend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Два обновления не должны идти одновременно
+    concurrency:
+      group: production
+      cancel-in-progress: false
+
+    steps:
+      - name: Запуск обновления по SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Команду не передаём: сервер сам запустит скрипт, привязанный к ключу
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes deploy@155.212.210.33
