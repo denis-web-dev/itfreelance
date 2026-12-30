@@ -1,0 +1,15 @@
+.banner {
+	margin: 0;
+	padding: 16px 24px;
+	font-size: 14px;
+	line-height: 1.4;
+	text-align: center;
+	color: #555;
+}
+
+@media (max-width: 375px) {
+	.banner {
+		padding: 12px 16px;
+		font-size: 12px;
+	}
+}
