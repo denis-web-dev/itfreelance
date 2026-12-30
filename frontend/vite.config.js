@@ -4,6 +4,6 @@ import svgr from 'vite-plugin-svgr';
 
 export default defineConfig({
 	plugins: [react(), svgr()],
-	base: '/itfreelance/',
+	base: '/',
 	server: { proxy: { '/api': 'http://localhost:5000', '/uploads': 'http://localhost:5000' } },
 });
