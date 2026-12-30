@@ -29,3 +29,18 @@
 
     curl https://itfreelancers.ru/api/health
     sudo journalctl -u itfreelance -n 50 --no-pager
+
+## Резервные копии
+
+Ежедневно в 03:30 по времени сервера: /var/backups/itfreelance, хранятся 7 дней.
+На компьютер их забирает get-backups.ps1, там они хранятся 30 дней.
+
+Проверка восстановления во временную базу:
+
+    sudo -u postgres createdb itfreelance_restore_test
+    cat ИМЯ_КОПИИ.dump | sudo -u postgres pg_restore --no-owner -d itfreelance_restore_test
+    sudo -u postgres dropdb itfreelance_restore_test
+
+## Мониторинг
+
+.github/workflows/monitor.yml дважды в час проверяет сайт, API и срок сертификата.
