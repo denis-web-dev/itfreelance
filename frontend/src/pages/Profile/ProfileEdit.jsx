@@ -15,9 +15,9 @@ import ProfileHeader from '../../components/Profile/ProfileHeader/ProfileHeader'
 import ProfileInfo from '../../components/Profile/ProfileInfo/ProfileInfo';
 import bgImage from '../../assets/img-header/bg.png';
 import defaultAvatar from '../../assets/img-header/avatarBG.png';
+import { PLACES } from '../../constants/places';
 import ProfileAbout from '../../components/Profile/ProfileAbout/ProfileAbout';
 import ProfilePortfolio from '../../components/Profile/ProfilePortfolio/ProfilePortfolio';
-import { REGIONS } from '../../constants/regions';
 import { EXPERIENCE_LEVELS, FREELANCER_SPHERES } from '../../constants/profileOptions';
 
 const tagList = z
@@ -28,7 +28,7 @@ const phoneRegex = /^\+\d \(\d{3}\) \d{3}-\d{2}-\d{2}$/;
 
 const baseSchema = z.object({
 	email: z.string(),
-	region: z.enum(REGIONS, { error: 'Выберите регион из списка' }),
+	region: z.enum(PLACES, { error: 'Выберите город из списка' }),
 	phone: z
 		.string()
 		.trim()

@@ -3,7 +3,7 @@ import SelectField from '../../../components/SelectField/SelectField';
 import styles from './ProfileInfo.module.css';
 import { Controller } from 'react-hook-form';
 import PhoneInput from '../../../components/PhoneInput/PhoneInput';
-import { REGIONS } from '../../../constants/regions';
+import { PLACES } from '../../../constants/places';
 import { EXPERIENCE_LEVELS, FREELANCER_SPHERES } from '../../../constants/profileOptions';
 
 export default function ProfileInfo({
@@ -62,9 +62,9 @@ export default function ProfileInfo({
 								control={control}
 								render={({ field }) => (
 									<SelectField
-										label="Регион *"
-										placeholder="Выберите регион"
-										options={REGIONS}
+										label="Город *"
+										placeholder="Начните вводить город"
+										options={PLACES}
 										value={field.value}
 										onChange={field.onChange}
 										onBlur={field.onBlur}

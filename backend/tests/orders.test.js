@@ -4064,6 +4064,18 @@ describe('GET /freelancers: страница «Исполнители»', () => 
 		expect(res.body.data.items.every((item) => item.isFavorite === false)).toBe(true);
 		expect(anonymous.status).toBe(401);
 	});
+		it('поиск по городу: «казань» находит исполнителя из Казани, «татарстан» тоже', async () => {
+			const customer = await createCustomer();
+			const anna = await createFreelancer('anna@example.com');
+			const boris = await createFreelancer('boris@example.com');
+			await setProfile(anna, { fullName: 'Анна Смирнова', region: 'Казань, Республика Татарстан' });
+			await setProfile(boris, { fullName: 'Борис Орлов', region: 'Пермь, Пермский край' });
+			const ask = (query) => listFreelancers(customer.accessToken, query);
+
+			expect(nameList(await ask({ search: 'казань' }))).toEqual(['Анна Смирнова']);
+			expect(nameList(await ask({ search: 'татарстан' }))).toEqual(['Анна Смирнова']);
+			expect(nameList(await ask({ search: 'пермский край' }))).toEqual(['Борис Орлов']);
+		});
 });
 
 describe('Избранные исполнители (заказчик)', () => {

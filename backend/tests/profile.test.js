@@ -245,18 +245,30 @@ describe('PUT /profile/me: права и целостность данных', (
 		expect(res.status).toBe(200);
 		expect((await profileOf(user.id)).fullName).toBe('Иван Петров');
 	});
-		it('заказчик пишет сферу деятельности своими словами, а регион выбирает из справочника', async () => {
-			const user = await createUser({ email: 'boss@example.com', role: 'CUSTOMER' });
+	it('заказчик пишет сферу деятельности своими словами, а регион выбирает из справочника', async () => {
+		const user = await createUser({ email: 'boss@example.com', role: 'CUSTOMER' });
 
-			const ok = await updateProfile(user.accessToken, {
-				sphere: 'Общественное питание',
-				region: 'Свердловская область',
+		const ok = await updateProfile(user.accessToken, {
+			sphere: 'Общественное питание',
+			region: 'Свердловская область',
+		});
+		const bad = await updateProfile(user.accessToken, { region: 'Нарния' });
+
+		expect(ok.status).toBe(200);
+		expect((await profileOf(user.id)).sphere).toBe('Общественное питание');
+		expect(bad.status).toBe(400);
+	});
+		it('город выбирается в виде «Город, Регион»; можно выбрать и регион целиком, и город-регион', async () => {
+			const user = await createUser();
+
+			const city = await updateProfile(user.accessToken, {
+				region: 'Казань, Республика Татарстан',
 			});
-			const bad = await updateProfile(user.accessToken, { region: 'Нарния' });
+			const region = await updateProfile(user.accessToken, { region: 'Республика Татарстан' });
+			const federal = await updateProfile(user.accessToken, { region: 'Москва' });
 
-			expect(ok.status).toBe(200);
-			expect((await profileOf(user.id)).sphere).toBe('Общественное питание');
-			expect(bad.status).toBe(400);
+			expect([city.status, region.status, federal.status]).toEqual([200, 200, 200]);
+			expect((await profileOf(user.id)).region).toBe('Москва');
 		});
 });
 
@@ -275,6 +287,8 @@ describe('PUT /profile/me: валидация', () => {
 		['rate', { rate: '1500' }],
 		['skills', { skills: Array.from({ length: 31 }, (_, i) => `навык${i}`) }],
 		['fullName', { fullName: 'А' }],
+		['region', { region: 'Казань' }],
+		['region', { region: 'Казань, Пермский край' }],
 	])('отклоняет некорректное поле %s (случай №%#)', async (field, body) => {
 		const user = await createUser();
 
