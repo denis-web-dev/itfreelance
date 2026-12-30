@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { REGIONS } from '../constants/regions.js';
+import { PLACES } from '../constants/places.js';
 import { EXPERIENCE_LEVELS, FREELANCER_SPHERES } from '../constants/profileOptions.js';
 
 const emptyToNull = (v) => (typeof v === 'string' ? v.trim() || null : v);
@@ -46,7 +46,7 @@ const intOrNull = (max) => z.number().int().min(0).max(max).nullable().optional(
 // Общее для обеих ролей
 const baseSchema = z.object({
 	fullName: z.string().trim().min(2, 'Введите имя и фамилию').max(100).optional(),
-	region: oneOf(REGIONS, 'Выберите регион из списка'),
+	region: oneOf(PLACES, 'Выберите город из списка'),
 	phone,
 	about: text(500),
 	site: httpUrl,

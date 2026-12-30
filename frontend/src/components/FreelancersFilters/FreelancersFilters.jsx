@@ -56,7 +56,7 @@ export default function FreelancersFilters({ filters, onChange, onReset }) {
 			emptyDraft={EMPTY_DRAFT}
 			getDraft={() => current}
 			searchLabel="Поиск исполнителей"
-			searchTitle="Имя, сфера деятельности, регион или опыт"
+			searchTitle="Имя, сфера деятельности, город или опыт"
 			onSearch={(search) => onChange({ search })}
 			onApply={(draft) => onChange(toFilters(draft))}
 			onReset={onReset}

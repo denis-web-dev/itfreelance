@@ -4,6 +4,9 @@ import styles from './SelectField.module.css';
 
 const normalize = (text) => text.toLowerCase().replace(/ё/g, 'е');
 
+// Показываем не больше стольких вариантов: в списке городов их около тысячи двухсот
+const MAX_VISIBLE = 100;
+
 /**
  * Поле с вводом и подсказками: можно печатать, а список показывает подходящие варианты.
  * Значением становится только пункт из списка (свой текст сохранить нельзя).
@@ -30,17 +33,21 @@ export default function SelectField({
 	const current = value ?? '';
 	const text = query ?? current;
 
+	// Названия готовим один раз, а не при каждом нажатии клавиши
+	const normalizedOptions = useMemo(() => options.map(normalize), [options]);
+
 	// Подходит вариант, в котором есть все набранные слова (регистр и «ё» не важны)
 	const filtered = useMemo(() => {
 		const words = normalize(query ?? '')
 			.split(/\s+/)
 			.filter(Boolean);
 		if (words.length === 0) return options;
-		return options.filter((option) => {
-			const optionText = normalize(option);
-			return words.every((word) => optionText.includes(word));
-		});
-	}, [options, query]);
+		return options.filter((_, index) =>
+			words.every((word) => normalizedOptions[index].includes(word)),
+		);
+	}, [options, normalizedOptions, query]);
+
+	const visible = filtered.slice(0, MAX_VISIBLE);
 
 	const choose = (option) => {
 		onChange(option);
@@ -50,7 +57,8 @@ export default function SelectField({
 
 	const openList = () => {
 		if (open) return;
-		setActive(Math.max(0, options.indexOf(current)));
+		const selected = options.indexOf(current);
+		setActive(selected >= 0 && selected < MAX_VISIBLE ? selected : 0);
 		setOpen(true);
 	};
 
@@ -64,14 +72,14 @@ export default function SelectField({
 		if (e.key === 'ArrowDown') {
 			e.preventDefault();
 			if (!open) openList();
-			else setActive((index) => Math.min(index + 1, filtered.length - 1));
+			else setActive((index) => Math.min(index + 1, visible.length - 1));
 		} else if (e.key === 'ArrowUp') {
 			e.preventDefault();
 			setActive((index) => Math.max(index - 1, 0));
 		} else if (e.key === 'Enter' && open) {
 			// Enter выбирает подсвеченный вариант и не отправляет форму
 			e.preventDefault();
-			if (filtered[active]) choose(filtered[active]);
+			if (visible[active]) choose(visible[active]);
 		} else if (e.key === 'Escape' && open) {
 			e.preventDefault();
 			setOpen(false);
@@ -86,7 +94,7 @@ export default function SelectField({
 
 		if (query !== null) {
 			const typed = normalize(query.trim());
-			const exact = options.find((option) => normalize(option) === typed);
+			const exact = options[normalizedOptions.indexOf(typed)];
 			if (exact) onChange(exact);
 			else if (typed === '') onChange('');
 			else if (filtered.length === 1) onChange(filtered[0]);
@@ -113,7 +121,7 @@ export default function SelectField({
 					aria-expanded={open}
 					aria-controls={listId}
 					aria-autocomplete="list"
-					aria-activedescendant={open && filtered[active] ? `${id}-option-${active}` : undefined}
+					aria-activedescendant={open && visible[active] ? `${id}-option-${active}` : undefined}
 					aria-invalid={Boolean(message)}
 					onChange={handleChange}
 					onFocus={openList}
@@ -140,7 +148,7 @@ export default function SelectField({
 						onMouseDown={(e) => e.preventDefault()}
 					>
 						{filtered.length === 0 && <li className={styles.empty}>Ничего не найдено</li>}
-						{filtered.map((option, index) => (
+						{visible.map((option, index) => (
 							<li
 								key={option}
 								id={`${id}-option-${index}`}
@@ -160,6 +168,11 @@ export default function SelectField({
 								{option}
 							</li>
 						))}
+						{filtered.length > visible.length && (
+							<li className={styles.more} role="presentation">
+								Показаны первые {MAX_VISIBLE} из {filtered.length}. Продолжайте вводить
+							</li>
+						)}
 					</ul>
 				)}
 			</div>

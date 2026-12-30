@@ -5,6 +5,7 @@ import { telegramUrl, toSafeUrl } from '../../../utils/links';
 import IconTelegram from '../../../assets/icons/icon-tg.svg?react';
 import IconVk from '../../../assets/icons/icon-vk.svg?react';
 import { formatPhone } from '../../../utils/format';
+import { formatPlace } from '../../../constants/places';
 import styles from './ProfileSummary.module.css';
 
 function Field({ label, children, divider = false }) {
@@ -78,7 +79,7 @@ export default function ProfileSummary({
 					<Field label="Сфера деятельности" divider>
 						{profile?.sphere}
 					</Field>
-					<Field label="Регион">{profile?.region}</Field>
+					<Field label="Город">{formatPlace(profile?.region)}</Field>
 					<Field label="Опыт работы" divider>
 						{experience}
 					</Field>
