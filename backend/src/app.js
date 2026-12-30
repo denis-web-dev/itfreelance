@@ -20,10 +20,20 @@ import settingsRoutes from './api/v1/settings/settings.routes.js';
 import freelancersRoutes from './api/v1/freelancers/freelancers.routes.js';
 
 const app = express();
+const isProduction = process.env.NODE_ENV === 'production';
+
+// Перед приложением стоит один прокси (nginx): берём IP посетителя из X-Forwarded-For
+if (isProduction) app.set('trust proxy', 1);
 
 app.use(helmet());
 
-app.use(cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173'], credentials: true }));
+// В production фронтенд и API на одном домене, CORS нужен только при разработке
+app.use(
+	cors({
+		origin: isProduction ? false : ['http://localhost:5173', 'http://127.0.0.1:5173'],
+		credentials: true,
+	}),
+);
 app.use(express.json());
 app.use(cookieParser());
 
@@ -42,6 +52,8 @@ app.use(
 	}),
 );
 
+// Проверка, что сервер отвечает (для мониторинга)
+app.get('/api/health', (req, res) => res.json({ success: true }));
 app.use('/api/v1/auth', authRateLimiter);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/profile', profileRoutes);
@@ -56,7 +68,7 @@ app.use('/api/v1/avatars', avatarsRoutes);
 app.use('/api/v1/settings', settingsRoutes);
 app.use('/api/v1/freelancers', freelancersRoutes);
 
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
+if (!isProduction) app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 
 app.use((req, res) => res.status(404).json({ success: false, message: 'Маршрут не найден' }));
 app.use(errorHandler);

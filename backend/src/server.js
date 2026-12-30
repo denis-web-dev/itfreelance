@@ -2,9 +2,10 @@ import 'dotenv/config';
 import app from './app.js';
 
 const PORT = process.env.PORT || 5000;
+const HOST = process.env.NODE_ENV === 'production' ? '127.0.0.1' : undefined;
 
-app.listen(PORT, () => {
-	console.log(`🚀 Сервер запущен на http://localhost:${PORT}`);
-	console.log(`📌 Auth API: http://localhost:${PORT}/api/v1/auth`);
-	console.log(`📖 Swagger: http://localhost:${PORT}/api-docs`);
+app.listen(PORT, HOST, (error) => {
+	if (error) throw error;
+
+	console.log(`🚀 Сервер запущен на порту ${PORT}`);
 });
