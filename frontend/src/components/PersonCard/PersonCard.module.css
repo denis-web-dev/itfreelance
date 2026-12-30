@@ -1,12 +1,24 @@
 .card {
 	position: relative;
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	background: transparent;
-	border-radius: 24px;
-	min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: transparent;
+  border-radius: 24px;
+	width: 100%;
+  isolation: isolate;
+  --nw: 64px;
+  --nh: 110px;
 }
+
+.cardSvg {
+	 position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+
 .content {
 	position: relative;
 	z-index: 1;
@@ -18,9 +30,8 @@
 }
 
 .name {
-	font-size: 25px;
-	font-weight: 400;
-	line-height: 1.2;
+	max-width: 264px;
+	font-size: 18px;
 }
 
 .nameLink {
@@ -33,8 +44,8 @@
 
 .avatar {
 	display: block;
-	width: 88px;
-	height: 88px;
+	width: 80px;
+	height: 80px;
 	border-radius: 50%;
 	object-fit: cover;
 }
@@ -69,13 +80,13 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-top: 8px;
+	margin-top: auto;
 }
-/* Сердечко в вырезе справа сверху; если сместилось, подправь top и right */
+
 .favorite {
 	position: absolute;
-	top: 34px;
-	right: 4px;
+	top: 38px;
+	right: 5px;
 	z-index: 2;
 	display: flex;
 	align-items: center;
@@ -89,28 +100,15 @@
 		background-color 0.2s,
 		color 0.2s;
 }
-bgPersonCard .favoriteActive {
-	background: #1a1a1a;
-	color: #eba2d8;
+.favorite:hover{
+color: #eba2d8;
 }
-.card {
-	isolation: isolate;
-	--nw: 64px;
-	--nh: 110px;
+
+.favoriteActive {
+  background: #1a1a1a;
+  color: #eba2d8;
 }
-.card::before {
-	content: '';
-	position: absolute;
-	inset: 0;
-	z-index: -1;
-	background: #ebebeb;
-	border-radius: 20px;
-	/* скопируйте сюда объявление --notch и обе маски из OrderCard.module.css */
-}
-.favorite {
-	top: 22px;
-	right: 5px;
-}
+
 .name {
 	padding-right: 40px;
 	overflow-wrap: anywhere;

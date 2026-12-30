@@ -47,12 +47,14 @@ export default function Freelancers() {
 						{items.length > 0 && (
 							<div className={styles.strip} aria-hidden="true">
 								{items.slice(0, 6).map((item) => (
-									<Avatar
-										key={item.id}
-										className={styles.stripAvatar}
-										src={item.avatarUrl}
-										name={item.name}
-									/>
+									<div key={item.id} className={styles.stripAvatar}>
+										<Avatar
+											key={item.id}
+											className={styles.stripAvatarInner}
+											src={item.avatarUrl}
+											name={item.name}
+										/>
+									</div>
 								))}
 							</div>
 						)}
