@@ -12,6 +12,7 @@ import errorHandler from './middleware/errorHandler.js';
 import authRoutes from './api/v1/auth/auth.routes.js';
 import { swaggerUi, specs } from './config/swagger.js';
 import { uploadsDir } from './lib/storage.js';
+import prisma from './lib/prisma.js';
 import walletRoutes from './api/v1/wallet/wallet.routes.js';
 import filesRoutes from './api/v1/files/files.routes.js';
 import reviewsRoutes from './api/v1/reviews/reviews.routes.js';
@@ -52,8 +53,16 @@ app.use(
 	}),
 );
 
-// Проверка, что сервер отвечает (для мониторинга)
-app.get('/api/health', (req, res) => res.json({ success: true }));
+// Проверка, что сервер и база отвечают (для мониторинга)
+app.get('/api/health', async (req, res) => {
+	try {
+		await prisma.$queryRaw`SELECT 1`;
+		res.json({ success: true });
+	} catch (error) {
+		console.error('Проверка базы не прошла:', error.message);
+		res.status(503).json({ success: false });
+	}
+});
 app.use('/api/v1/auth', authRateLimiter);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/profile', profileRoutes);
