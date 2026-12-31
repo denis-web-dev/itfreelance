@@ -36,3 +36,19 @@ export const accountActionRateLimiter = rateLimit({
 	skip: () => process.env.NODE_ENV === 'test',
 	message: { success: false, message: 'Слишком много попыток. Попробуйте позже.' },
 });
+// Общий лимит на весь API. Запас большой: открытый чат постоянно опрашивает сервер
+export const apiRateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	limit: 1500,
+	skip: () => process.env.NODE_ENV === 'test',
+	message: { success: false, message: 'Слишком много запросов. Попробуйте позже.' },
+});
+
+// Вход: считаем только неудачные попытки, то есть защищаемся именно от подбора пароля
+export const loginRateLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	limit: 10,
+	skipSuccessfulRequests: true,
+	skip: () => process.env.NODE_ENV === 'test',
+	message: { success: false, message: 'Слишком много попыток. Попробуйте позже.' },
+});
