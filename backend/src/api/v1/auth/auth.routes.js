@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { validate } from '../../../middleware/validate.js';
-import { passwordResetRateLimiter } from '../../../middleware/rateLimiter.js';
+import {
+	authRateLimiter,
+	loginRateLimiter,
+	passwordResetRateLimiter,
+} from '../../../middleware/rateLimiter.js';
 import {
 	registerSchema,
 	loginSchema,
@@ -13,10 +17,10 @@ import * as passwordResetController from './passwordReset.controller.js';
 const router = Router();
 
 // Регистрация
-router.post('/register', validate(registerSchema), authController.register);
+router.post('/register', authRateLimiter, validate(registerSchema), authController.register);
 
 // Вход
-router.post('/login', validate(loginSchema), authController.login);
+router.post('/login', loginRateLimiter, validate(loginSchema), authController.login);
 
 // Обновление токенов
 router.post('/refresh', authController.refresh);

@@ -6,7 +6,7 @@ import profileRoutes from './api/v1/profile/profile.routes.js';
 import portfolioRoutes from './api/v1/portfolio/portfolio.routes.js';
 import notificationsRoutes from './api/v1/notifications/notifications.routes.js';
 import conversationsRoutes from './api/v1/conversations/conversations.routes.js';
-import { authRateLimiter } from './middleware/rateLimiter.js';
+import { apiRateLimiter } from './middleware/rateLimiter.js';
 import ordersRoutes from './api/v1/orders/orders.routes.js';
 import errorHandler from './middleware/errorHandler.js';
 import authRoutes from './api/v1/auth/auth.routes.js';
@@ -63,7 +63,7 @@ app.get('/api/health', async (req, res) => {
 		res.status(503).json({ success: false });
 	}
 });
-app.use('/api/v1/auth', authRateLimiter);
+app.use('/api/v1', apiRateLimiter);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/profile', profileRoutes);
 app.use('/api/v1/portfolio', portfolioRoutes);
